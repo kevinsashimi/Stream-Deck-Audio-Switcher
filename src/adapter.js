@@ -17,9 +17,12 @@ export function audio(
       await run([destination]);
     },
     async change(command, device) {
-      if (!device.id || !["disable", "enable", "reconnect"].includes(command))
+      if (
+        !device.id ||
+        !["disable", "enable", "reconnect", "disconnect"].includes(command)
+      )
         throw Error("Invalid endpoint command");
-      await run([command, device.flow, device.id]);
+      return (await run([command, device.flow, device.id])).trim();
     },
     async list(allStates = false) {
       const data = await run(allStates ? ["endpoints"] : []);

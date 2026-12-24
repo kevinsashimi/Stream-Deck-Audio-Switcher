@@ -31,10 +31,35 @@ export async function changeEndpoint(
     if (device.status === "Enabled") {
       if (!row.id) await remember(id);
       if (!current()) return;
+      if (row.behavior !== "endpoint") {
+        let result;
+        try {
+          result = await adapter.change("disconnect", device);
+        } catch {
+          if ((await read()) === "Disconnected") return;
+          throw Error(
+            "Bluetooth disconnect failed. Check Windows Bluetooth settings or choose Disable endpoint.",
+          );
+        }
+        if (result === "requested") {
+          for (let i = 0; i < 20 && current(); i++) {
+            if ((await read()) === "Disconnected") return;
+            await wait(300);
+          }
+          throw Error(
+            "Bluetooth audio disconnect not confirmed. Check Bluetooth settings in Windows.",
+          );
+        }
+        if (result !== "unsupported" || row.behavior === "bluetooth") {
+          throw Error(
+            "Bluetooth audio disconnect unavailable. Use Windows Bluetooth settings.",
+          );
+        }
+        if (!current()) return;
+      }
       await adapter.change("disable", device);
       for (let i = 0; i < 6; i++) {
         const after = await read();
-        if (after === "Enabled") return;
         if (after === "Disabled") return;
         await wait(200);
       }

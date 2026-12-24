@@ -362,10 +362,25 @@ function draw() {
         (!target
           ? "Offline · Reconnect or choose another device."
           : target.status + " · " + target.name);
+      const mode = document.createElement("label");
+      mode.className = "caption";
+      mode.innerHTML =
+        '<span>On press</span><select aria-label="On press"><option value="auto">Auto</option><option value="bluetooth">Disconnect Bluetooth audio</option><option value="endpoint">Disable endpoint</option></select>';
+      const choice = mode.querySelector("select");
+      choice.value = row.behavior || "auto";
+      choice.onchange = () => {
+        row.behavior = choice.value;
+        change();
+      };
+      get(".pick").after(mode);
       const hint = document.createElement("p");
       hint.textContent =
-        "Disabling a device can change the Windows default. Press again to enable it.";
-      get("section").append(hint);
+        choice.value === "bluetooth"
+          ? "Disconnects audio only. Other Bluetooth profiles may stay connected."
+          : choice.value === "endpoint"
+            ? "Disables the Windows audio endpoint. Bluetooth stays paired."
+            : "Tries Bluetooth audio disconnect first. Unsupported devices use endpoint disable. Windows may change defaults.";
+      mode.after(hint);
       const slash = document.createElement("label");
       slash.className = "caption";
       slash.innerHTML = '<input type="checkbox">Show slash when disabled';
@@ -376,7 +391,9 @@ function draw() {
       };
       get("section").append(slash);
     }
-    const [flow, endpoint, mic] = article.querySelectorAll("select");
+    const [flow, endpoint, mic] = article.querySelectorAll(
+      ".pick select, .pair select",
+    );
     flow.value = row.flow;
     flow.onchange = () => {
       Object.assign(row, {

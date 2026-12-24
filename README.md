@@ -4,7 +4,7 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **Feature build 1.3.0.0** changes existing Toggle Audio Device keys from mute to disable/enable. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
+> **Feature build 1.3.1.0** changes existing Toggle Audio Device keys from mute to disable/enable. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
 
 **[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
@@ -19,26 +19,32 @@ You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The a
 | Action | What happens when you press it |
 | --- | --- |
 | **Switch Audio Device** | Selects one device or cycles through your list. Set up the rows below. |
-| **Toggle Audio Device** | Disables or enables an endpoint and attempts Bluetooth reconnection when disconnected. |
+| **Toggle Audio Device** | Disconnects Bluetooth audio or disables an endpoint. Press again to reconnect or enable it. |
 | **Sound Settings** | Opens **Settings → System → Sound** for volume, input and output. |
 | **Sound Control Panel** | Opens the classic **Sound** dialog on the **Playback** tab. |
 
 The two shortcuts work immediately and leave your defaults alone.
 
-## Disable and re-enable an audio device
+## Disconnect or disable an audio device
 
 Drag **Toggle Audio Device** onto a key. Choose **Output** or **Input** and select the device. For wireless headphones, choose their specific output so the key can find them even when they are offline.
 
+Choose **On press** in the key inspector.
+
+- **Disconnect Bluetooth audio** sends a [driver disconnect request](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/ksproperty-oneshot-disconnect) for the selected audio profile. It waits for Windows to report the endpoint disconnected. If the driver refuses or the endpoint stays active, the key alerts you. Other profiles can keep the Bluetooth device connected.
+- **Disable endpoint** disables the selected Windows playback or recording endpoint. Verify in Sound Control Panel with **Show Disabled Devices** turned on. Bluetooth can remain connected.
+- **Auto** (default) tries Bluetooth audio disconnect first. If the request is unsupported, it falls back to disabling the endpoint.
+
 | Key state | What a press does |
 | --- | --- |
-| Enabled | Disables that Windows audio endpoint system-wide. Windows may route sound or recording to another device. |
+| Enabled | Runs the selected disconnect or disable operation. Windows may route sound or recording to another device. |
 | Disabled | Enables the same endpoint. If it stays disconnected, the plugin asks the audio driver to reconnect. |
 | Offline | Requests a reconnect if Windows can still find the endpoint. Wired devices need to be plugged back in. |
 | Reconnecting | A rotating ring shows that the plugin is waiting for Windows. Additional presses are ignored. |
 
-**Upgrading from 1.2** — Existing toggle keys keep their settings, but the button now disables the endpoint instead of muting it. Disabling a microphone may switch recording to another microphone. Do not use this as a privacy mute. The other direction, Bluetooth radio, pairing and Device Manager hardware are left alone.
+**Upgrading from 1.2** — Existing toggle keys keep their settings, but the button now disconnects audio or disables the endpoint instead of muting it. Disabling a microphone may switch recording to another microphone. Do not use this as a privacy mute. The other direction, Bluetooth radio, pairing and Device Manager hardware are left alone.
 
-**Follow Windows default** remembers which endpoint it disabled, including across key reloads. Once that endpoint is active again the key resumes following Windows. Re-enabling a device does not force Windows to make it the default. Use **Switch Audio Device** for that. The two keys can sit side by side.
+**Follow Windows default** remembers which endpoint it disconnected or disabled, including across key reloads. Once that endpoint is active again the key resumes following Windows. Re-enabling a device does not force Windows to make it the default. Use **Switch Audio Device** for that. The two keys can sit side by side.
 
 Customize the **Enabled** and **Disabled** previews independently. The diagonal slash is optional. If Windows cannot report a usable state, the key shows **Unknown** or **Offline**.
 

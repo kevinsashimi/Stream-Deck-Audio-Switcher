@@ -40,10 +40,10 @@ static void field(LPWSTR value) {
     free(buf);
 }
 
-// Windows SDK ksmedia.h, KSPROPSETID_BtAudio / KSPROPERTY_ONESHOT_RECONNECT.
+// Windows SDK ksmedia.h, KSPROPSETID_BtAudio / KSPROPERTY_ONESHOT_RECONNECT (0) and DISCONNECT (1).
 // Send the Bluetooth-specific request to this endpoint's topology filter only.
 // Success means the driver accepted the request. The plugin checks DEVICE_STATE_ACTIVE.
-static HRESULT reconnect(IMMDeviceEnumerator *enumerator, IMMDevice *endpoint) {
+static HRESULT bluetoothAudio(IMMDeviceEnumerator *enumerator, IMMDevice *endpoint, BOOL disconnect) {
     static const GUID btAudio = {0x7fa06c40,0xb8f6,0x4c7e,{0x85,0x56,0xe8,0xc3,0x3a,0x12,0xe5,0x4d}};
     IDeviceTopology *topology = NULL;
     IConnector *connector = NULL;
@@ -60,7 +60,7 @@ static HRESULT reconnect(IMMDeviceEnumerator *enumerator, IMMDevice *endpoint) {
     if (SUCCEEDED(hr)) {
         KSPROPERTY request = {0};
         request.Set = btAudio;
-        request.Id = 0;
+        request.Id = disconnect ? 1 : 0;
         request.Flags = KSPROPERTY_TYPE_GET;
         ULONG returned = 0;
         hr = control->lpVtbl->KsProperty(control, &request, sizeof(request), NULL, 0, &returned);
@@ -107,7 +107,7 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
             field(name.vt == VT_LPWSTR ? name.pwszVal : id);
             if (allStates) {
                 DWORD state;
-                if (FAILED(IMMDevice_GetState(device,&state))) state = DEVICE_STATE_NOTPRESENT;
+                if (FAILED(IMMDevice_GetState(device,&state))) state = 0;
                 printf("\t%lu", (unsigned long)state);
             }
             putchar('\n');
@@ -150,7 +150,7 @@ int wmain(int argc, wchar_t **argv) {
     check(CoCreateInstance(&CLSID_MMDeviceEnumerator,NULL,CLSCTX_ALL,
                            &IID_IMMDeviceEnumerator,(void **)&enumerator));
     if (argc == 4 && (!wcscmp(argv[1], L"enable") || !wcscmp(argv[1], L"disable") ||
-                      !wcscmp(argv[1], L"reconnect"))) {
+                      !wcscmp(argv[1], L"disconnect") || !wcscmp(argv[1], L"reconnect"))) {
         if (!*argv[3] || (wcscmp(argv[2], L"input") && wcscmp(argv[2], L"output"))) return 4;
         EDataFlow flow = !wcscmp(argv[2], L"input") ? eCapture : eRender;
         scan(enumerator, flow, argv[3], TRUE);
@@ -159,7 +159,21 @@ int wmain(int argc, wchar_t **argv) {
         check(IMMDeviceEnumerator_GetDevice(enumerator, argv[3], &device));
         check(IMMDevice_GetState(device, &state));
         if (!wcscmp(argv[1], L"reconnect")) {
-            if (state != DEVICE_STATE_ACTIVE) check(reconnect(enumerator, device));
+            if (state != DEVICE_STATE_ACTIVE) check(bluetoothAudio(enumerator, device, FALSE));
+        } else if (!wcscmp(argv[1], L"disconnect")) {
+            if (state != DEVICE_STATE_ACTIVE) return 3;
+            HRESULT hr = bluetoothAudio(enumerator, device, TRUE);
+            // Only unsupported filters qualify for automatic endpoint fallback.
+            if (hr == E_NOINTERFACE || hr == E_NOTIMPL ||
+                hr == HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED) ||
+                hr == HRESULT_FROM_WIN32(ERROR_INVALID_FUNCTION) ||
+                hr == HRESULT_FROM_WIN32(ERROR_SET_NOT_FOUND) ||
+                hr == HRESULT_FROM_WIN32(ERROR_NOT_FOUND)) {
+                puts("unsupported");
+            } else {
+                check(hr);
+                puts("requested");
+            }
         } else {
             BOOL enable = !wcscmp(argv[1], L"enable");
             if (state != (enable ? DEVICE_STATE_DISABLED : DEVICE_STATE_ACTIVE)) return 3;

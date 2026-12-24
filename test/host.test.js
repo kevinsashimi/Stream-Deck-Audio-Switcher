@@ -40,6 +40,7 @@ test(
  setTimeout(()=>fs.writeFileSync("disabled",""),310)
  return done(null,{stdout:""})
  }
+ if(args[0]==="disconnect")return done(null,{stdout:"unsupported"})
  if(args[0]==="disable"||args[0]==="enable"){
  fs.writeFileSync("disabled",args[0]==="disable"?args[2]:"")
  if(current===args[2]&&args[0]==="disable")fs.writeFileSync("current","b")

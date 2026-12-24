@@ -211,7 +211,8 @@ class Toggle extends Switcher {
     const current = () =>
       keys.get(action.id) === key &&
       key.rows[0].flow === row.flow &&
-      key.rows[0].id === row.id;
+      key.rows[0].id === row.id &&
+      key.rows[0].behavior === row.behavior;
     let timer;
     const animate = () => {
       key.animating = true;
