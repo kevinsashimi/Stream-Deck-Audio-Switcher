@@ -1,4 +1,4 @@
-import { paths, colors, svg, state, palette } from "./model.js";
+import { glyph, paths, colors, svg, state, palette } from "./model.js";
 const main = document.querySelector("main"),
   statusLine = document.querySelector("#status"),
   add = document.querySelector("#add");
@@ -93,7 +93,7 @@ async function preview(row, on, img) {
   source.src = row.custom;
   await source.decode();
   const ctx = canvas();
-  ctx.drawImage(source, 0, 0);
+  ctx.drawImage(source, 0, row.centered ? 0 : 12);
   const pixels = ctx.getImageData(0, 0, 144, 144);
   const [ink, bg] = palette(row, on);
   const tint = ink
@@ -110,11 +110,11 @@ async function preview(row, on, img) {
 }
 function appearance(article, row) {
   const tiles = article.querySelector(".tiles");
-  for (const [name, d] of Object.entries(paths)) {
+  for (const name of Object.keys(paths)) {
     const btn = document.createElement("button");
     btn.title = name;
     btn.setAttribute("aria-pressed", row.icon === name);
-    btn.innerHTML = `<svg viewBox="0 0 64 64"><path d="${d}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    btn.innerHTML = `<svg viewBox="0 0 64 64">${glyph(name, "currentColor")}</svg>`;
     btn.onclick = () => {
       row.icon = name;
       change();
@@ -148,8 +148,9 @@ function appearance(article, row) {
         scale = 100 / Math.max(image.width, image.height);
       const w = image.width * scale,
         h = image.height * scale;
-      ctx.drawImage(image, (144 - w) / 2, (120 - h) / 2, w, h);
+      ctx.drawImage(image, (144 - w) / 2, (144 - h) / 2, w, h);
       image.close();
+      row.centered = true;
       row.custom = ctx.canvas.toDataURL();
       row.icon = "custom";
       if (row.on === colors.on) row.on = "#ffffff";

@@ -11,6 +11,12 @@ export function render(row, on, label) {
         Buffer.from(x.slice(1), "hex"),
       );
       const data = png.data;
+      // Version 1.0 baked 12 pixels of upward offset into uploaded artwork.
+      if (!row.centered) {
+        const shift = 12 * png.width * 4;
+        data.copyWithin(shift, 0);
+        data.fill(0, 0, shift);
+      }
       for (let i = 0; i < data.length; i += 4) {
         const alpha = data[i + 3] / 255;
         for (let j = 0; j < 3; j++)

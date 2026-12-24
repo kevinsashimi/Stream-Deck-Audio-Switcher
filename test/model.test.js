@@ -74,6 +74,7 @@ test("all glyphs use independent palettes, custom PNG gets correct tint and alph
   png.data.fill(255, 0, 4);
   const row = {
     icon: "custom",
+    centered: true,
     custom: "data:image/png;base64," + PNG.sync.write(png).toString("base64"),
     off: "#aabbcc",
     offBg: "#112233",
@@ -85,4 +86,32 @@ test("all glyphs use independent palettes, custom PNG gets correct tint and alph
       .toString("hex"),
     "aabbccff112233ff",
   );
+});
+
+import { Resvg } from "@resvg/resvg-js";
+test("on and off artwork is centered within one pixel on both axes", () => {
+  for (const icon of Object.keys(paths)) {
+    for (const active of [true, false]) {
+      const markup = Buffer.from(
+        render({ icon }, active).split(",")[1],
+        "base64",
+      ).toString();
+      const { pixels, width, height } = new Resvg(markup).render();
+      const x = [],
+        y = [];
+      for (let i = 0; i < width * height; i++) {
+        if (Math.abs(pixels[4 * i] - pixels[0]) > 30) {
+          x.push(i % width);
+          y.push(Math.floor(i / width));
+        }
+      }
+      for (const axis of [x, y]) {
+        assert.ok(axis.length > 0);
+        assert.ok(
+          Math.abs(Math.min(...axis) + Math.max(...axis) - 143) <= 2,
+          icon,
+        );
+      }
+    }
+  }
 });

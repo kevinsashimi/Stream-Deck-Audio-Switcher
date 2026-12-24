@@ -9,7 +9,7 @@ import {
   cpSync,
   rmSync,
 } from "node:fs";
-import { paths, svg } from "./ui/model.js";
+import { glyph, svg } from "./ui/model.js";
 import manifest from "./manifest.json" with { type: "json" };
 const dir = "dist/" + manifest.UUID + ".sdPlugin";
 rmSync(dir, { recursive: true, force: true });
@@ -24,7 +24,7 @@ await build({
 });
 writeFileSync(
   dir + "/symbol.svg",
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28"><path d="${paths.speaker}" fill="none" stroke="white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28">${glyph("speaker", "white")}</svg>`,
 );
 for (const width of [256, 512])
   writeFileSync(

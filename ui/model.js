@@ -5,7 +5,8 @@ export const colors = {
   offBg: "#1b222c",
 };
 export const paths = {
-  speaker: "M8 25H19L33 13V51L19 39H8Z M42 23Q50 32 42 41 M49 16Q63 32 49 48",
+  speaker:
+    "M18 7H46Q51 7 51 12V52Q51 57 46 57H18Q13 57 13 52V12Q13 7 18 7Z M32 15a5 5 0 1 0 0 10a5 5 0 1 0 0-10Z M32 30a11 11 0 1 0 0 22a11 11 0 1 0 0-22Z M32 36a5 5 0 1 0 0 10a5 5 0 1 0 0-10Z",
   earbuds:
     "M22 24H16A9 9 0 1 1 25 15V45Q25 52 18 49V30 M42 24H48A9 9 0 1 0 39 15V45Q39 52 46 49V30 M12 13V17 M52 13V17",
   headphones:
@@ -19,10 +20,20 @@ export function palette(row, active) {
     /^#[a-f0-9]{6}$/i.test(x) ? x : "#222222",
   );
 }
+export function glyph(icon, ink) {
+  if (!Object.hasOwn(paths, icon)) icon = "speaker";
+  if (icon === "speaker")
+    return `<path d="${paths.speaker}" fill="${ink}" fill-rule="evenodd"/>`;
+  // Align the visible bounds of each drawing with the 64-unit tile center.
+  const offset = icon === "headphones" ? 2.5 : icon === "earbuds" ? 4 : 0;
+  return `<path transform="translate(0 ${offset})" d="${paths[icon]}" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
 export function svg(row, active, label = "") {
   const [ink, bg] = palette(row, active);
-  const path = Object.hasOwn(paths, row.icon) ? paths[row.icon] : paths.speaker;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" fill="${bg}"/><path transform="${label ? "translate(26 10) scale(1.44)" : "translate(20 8) scale(1.625)"}" d="${path}" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${label ? `<text x="72" y="124" text-anchor="middle" font-family="Arial" font-size="21" fill="${ink}">${label}</text>` : ""}</svg>`;
+  const transform = label
+    ? "translate(72 55) scale(1.32)"
+    : "translate(72 72) scale(1.5)";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" fill="${bg}"/><g transform="${transform} translate(-32 -32)">${glyph(row.icon, ink)}</g>${label ? `<text x="72" y="124" text-anchor="middle" font-family="Arial" font-size="21" fill="${ink}">${label}</text>` : ""}</svg>`;
 }
 export function state(row, devices) {
   const main = devices.find((d) => d.id === row.id && d.flow === row.flow);
