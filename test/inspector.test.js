@@ -42,7 +42,10 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
           key,
           "registerPropertyInspector",
           "{}",
-          JSON.stringify({ action: "test", payload: { settings } }),
+          JSON.stringify({
+            action: key === "toggle" ? "com.kevinsashimi.audio.toggle" : "test",
+            payload: { settings },
+          }),
         );
         socket.onmessage({
           data: JSON.stringify({
@@ -54,8 +57,15 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
                   name: "Long device name ".repeat(10),
                   flow: "output",
                   active: true,
+                  muted: false,
                 },
-                { id: "m", name: "Mic", flow: "input", active: false },
+                {
+                  id: "m",
+                  name: "Mic",
+                  flow: "input",
+                  active: true,
+                  muted: true,
+                },
               ],
             },
           }),
@@ -203,5 +213,31 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   );
   await page.locator(".remove").first().click();
   assert.equal((await saved()).rows.length, 1);
+  await page.setViewportSize({ width: 260, height: 520 });
+  await open({}, "toggle");
+  assert.equal(await page.locator("#add").isVisible(), false);
+  assert.equal(await page.locator(".pair").isVisible(), false);
+  assert.match(await page.locator("#status").textContent(), /^Unmuted/);
+  await page.selectOption("[aria-label=Direction]", "input");
+  assert.match(await page.locator("#status").textContent(), /^Muted/);
+  assert.equal(
+    await page.locator("[aria-label=Device] option:checked").textContent(),
+    "Follow Windows default",
+  );
+  await page.selectOption("[aria-label=Device]", "m");
+  const slash = page.getByLabel("Show slash when muted");
+  assert.equal(await slash.isChecked(), true);
+  const preview = page.locator('[alt="off preview"]');
+  const before = await preview.getAttribute("src");
+  await slash.uncheck();
+  assert.notEqual(await preview.getAttribute("src"), before);
+  const toggleSettings = await saved();
+  assert.equal(toggleSettings.rows[0].id, "m");
+  await open(toggleSettings, "toggle");
+  assert.equal(await slash.isChecked(), false);
+  assert.equal(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+    true,
+  );
   assert.deepEqual(errors, []);
 });

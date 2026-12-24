@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PNG } from "pngjs";
-import { plan, state, paths } from "../ui/model.js";
+import { plan, state, paths, muteTarget, toggleRow } from "../ui/model.js";
 import { audio } from "../src/adapter.js";
 import { render } from "../src/render.js";
 const a = { id: "a", uid: "1", flow: "output" },
@@ -114,4 +114,50 @@ test("on and off artwork is centered within one pixel on both axes", () => {
       }
     }
   }
+});
+
+test("mute follows only the selected direction and never substitutes a missing fixed device", async () => {
+  const row = toggleRow();
+  assert.equal(muteTarget(row, devices("a", "m")).id, "a");
+  assert.equal(muteTarget(row, devices("b", "m")).id, "b");
+  assert.equal(
+    muteTarget({ ...row, flow: "input" }, devices("b", "m")).id,
+    "m",
+  );
+  assert.equal(muteTarget({ ...row, id: "a" }, [b, mic]), undefined);
+  const calls = [];
+  const mock = audio(async (args) => {
+    calls.push(args);
+    return "input\t1\tm\tMic\t1\noutput\t1\ta\tDesk\t-1\n";
+  });
+  const list = await mock.list(true);
+  assert.deepEqual(
+    list.map((d) => d.muted),
+    [true, null],
+  );
+  await mock.toggle(mic);
+  await mock.toggle(row);
+  assert.deepEqual(calls, [
+    ["volumes"],
+    ["toggle", "input", "m"],
+    ["toggle", "output", ""],
+  ]);
+});
+test("mute slash is optional and limited to muted custom artwork", () => {
+  const png = new PNG({ width: 144, height: 144 });
+  png.data.fill(0);
+  const row = toggleRow({
+    icon: "custom",
+    centered: true,
+    custom: "data:image/png;base64," + PNG.sync.write(png).toString("base64"),
+  });
+  const center = (on) =>
+    PNG.sync
+      .read(Buffer.from(render(row, on).split(",")[1], "base64"))
+      .data.subarray(4 * (144 * 72 + 72), 4 * (144 * 72 + 72) + 3)
+      .toString("hex");
+  assert.equal(center(false), row.off.slice(1));
+  assert.equal(center(true), row.onBg.slice(1));
+  row.slash = false;
+  assert.equal(center(false), row.offBg.slice(1));
 });

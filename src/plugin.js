@@ -1,6 +1,6 @@
 import { pickIcon } from "./picker.js";
 import deck, { SingletonAction } from "@elgato/streamdeck";
-import { plan, state } from "../ui/model.js";
+import { plan, state, toggleId, toggleRow, muteTarget } from "../ui/model.js";
 import { audio } from "./adapter.js";
 import { render } from "./render.js";
 
@@ -23,30 +23,83 @@ function schedule(task) {
     .catch(() => deck.logger.error("Stream Deck update failed"))
     .finally(() => busy--);
 }
+function list() {
+  return adapter.list([...keys.values()].some((key) => key.toggle));
+}
+function display(key, devices, error) {
+  const { rows, last } = key;
+  if (key.toggle) {
+    const row = rows[0],
+      device = muteTarget(row, devices);
+    const label = error
+      ? "Audio error"
+      : !device
+        ? "Offline"
+        : device.muted == null
+          ? "Unknown"
+          : "";
+    return {
+      row,
+      on: device?.muted === false,
+      label,
+      title:
+        row.showName && device
+          ? row.alias?.trim() || shortName(device.name)
+          : "",
+    };
+  }
+  const { current, next } = plan(rows, devices, last);
+  const row = current || next || rows[0] || empty;
+  const label = error
+    ? "Audio error"
+    : !rows.length
+      ? "Set up"
+      : !next
+        ? "Offline"
+        : "";
+  const name = current && devices.find((d) => d.id === current.id)?.name;
+  const visible = current && (current.showName ?? rows.length > 1);
+  return {
+    row,
+    on: !!current,
+    label,
+    title: visible ? current.alias?.trim() || shortName(name || "") : "",
+  };
+}
 async function update(pressed) {
   let devices = [],
     error = "";
   try {
-    devices = await adapter.list();
+    devices = await list();
   } catch {
     error =
       "Check Windows Audio service and reinstall if audio.exe is missing or blocked.";
   }
   if (pressed && keys.has(pressed)) {
     const key = keys.get(pressed);
-    const { next } = plan(key.rows, devices, key.last);
+    const next = key.toggle
+      ? key.rows[0]
+      : plan(key.rows, devices, key.last).next;
     if (!error && next) {
       try {
-        await adapter.select(next);
-        devices = await adapter.list();
-        if (state(next, devices) !== "on") throw Error("Not applied");
-        key.last = next.uid;
+        if (key.toggle) {
+          if (muteTarget(next, devices)?.muted == null)
+            throw Error("Unavailable");
+          await adapter.toggle(next);
+          devices = await list();
+        } else {
+          await adapter.select(next);
+          devices = await list();
+          if (state(next, devices) !== "on") throw Error("Not applied");
+          key.last = next.uid;
+        }
         key.warning = "";
       } catch {
-        key.warning =
-          "Switch failed. Check both defaults in Windows Sound, reconnect devices and retry.";
+        key.warning = key.toggle
+          ? "Mute unavailable. Check the selected device in Windows Sound and retry."
+          : "Switch failed. Check both defaults in Windows Sound, reconnect devices and retry.";
         try {
-          devices = await adapter.list();
+          devices = await list();
         } catch {
           devices = [];
           error = "Check the Windows Audio service.";
@@ -56,23 +109,12 @@ async function update(pressed) {
     if (error || !next || key.warning) await key.action.showAlert();
   }
   for (const key of keys.values()) {
-    const { rows, action, last } = key;
-    const { current, next } = plan(rows, devices, last);
-    const row = current || next || rows[0] || empty;
-    const label = error
-      ? "Audio error"
-      : !rows.length
-        ? "Set up"
-        : !next
-          ? "Offline"
-          : "";
-    if (key.row !== row || key.label !== label || key.on !== !!current) {
-      await action.setImage(render(row, !!current, label));
-      Object.assign(key, { row, label, on: !!current });
+    const { action } = key;
+    const { row, on, label, title } = display(key, devices, error);
+    if (key.row !== row || key.label !== label || key.on !== on) {
+      await action.setImage(render(row, on, label));
+      Object.assign(key, { row, label, on });
     }
-    const name = current && devices.find((d) => d.id === current.id)?.name;
-    const visible = current && (current.showName ?? rows.length > 1);
-    const title = visible ? current.alias?.trim() || shortName(name || "") : "";
     if (key.title !== title) {
       await action.setTitle(title);
       key.title = title;
@@ -89,14 +131,23 @@ async function update(pressed) {
 }
 class Switcher extends SingletonAction {
   manifestId = "com.kevinsashimi.audio.switch";
+  rows(settings) {
+    return this.manifestId === toggleId
+      ? [toggleRow(settings.rows?.[0])]
+      : settings.rows || [];
+  }
   onWillAppear({ action, payload }) {
-    keys.set(action.id, { action, rows: payload.settings.rows || [] });
+    keys.set(action.id, {
+      action,
+      toggle: this.manifestId === toggleId,
+      rows: this.rows(payload.settings),
+    });
     schedule(() => update());
   }
   onDidReceiveSettings({ action, payload }) {
     const key = keys.get(action.id);
     if (key) {
-      key.rows = payload.settings.rows || [];
+      key.rows = this.rows(payload.settings);
       key.warning = "";
       schedule(() => update());
     }
@@ -131,7 +182,11 @@ class Switcher extends SingletonAction {
     this.onSendToPlugin(ev);
   }
 }
+class Toggle extends Switcher {
+  manifestId = toggleId;
+}
 deck.actions.registerAction(new Switcher());
+deck.actions.registerAction(new Toggle());
 class SoundShortcut extends SingletonAction {
   constructor(destination) {
     super();

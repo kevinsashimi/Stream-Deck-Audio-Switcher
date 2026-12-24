@@ -31,6 +31,15 @@ test(
  require('node:child_process').execFile=(exe,args,options,done)=>{
  if(exe.endsWith("picker.exe"))return done(null,{stdout:require("node:path").resolve("音 楽.png")})
  let current=fs.readFileSync('current','utf8')
+ if(args[0]==="volumes"){
+ const muted=fs.readFileSync("muted","utf8")
+ return done(null,{stdout:["a","b"].map(id=>["output",Number(id===current),id,id,Number(id===muted)].join("\\t")).join("\\n")})
+ }
+ if(args[0]==="toggle"){
+ const id=args[2]||current
+ fs.writeFileSync("muted",fs.readFileSync("muted","utf8")===id?"":id)
+ return done(null,{stdout:""})
+ }
  if(args.length===1){
  fs.appendFileSync("shortcuts",args[0]+",")
  return current==="blocked"?done(new Error("blocked")):done(null,{stdout:""})
@@ -120,7 +129,7 @@ test(
         }),
       );
     }
-    for (const shortcut of manifest.Actions.slice(1)) {
+    for (const shortcut of manifest.Actions.slice(2)) {
       send("willAppear", shortcut.Name, {}, shortcut.UUID);
       send("keyDown", shortcut.Name, {}, shortcut.UUID);
     }
@@ -167,8 +176,35 @@ test(
       (await receive("setTitle", "first")).payload.title,
       "Soundbar",
     );
+    const toggle = manifest.Actions.find(
+      (a) => a.Name === "Toggle Audio Device",
+    ).UUID;
+    const muteFile = join(cwd, "muted");
+    writeFileSync(muteFile, "");
+    send("willAppear", "mute", {}, toggle);
+    const unmuted = (await receive("setImage", "mute")).payload.image;
+    send("keyDown", "mute", {}, toggle);
+    const muted = (await receive("setImage", "mute")).payload.image;
+    assert.notEqual(unmuted, muted);
+    assert.equal(readFileSync(muteFile, "utf8"), "a");
+    send("keyDown", "mute", {}, toggle);
+    assert.equal((await receive("setImage", "mute")).payload.image, unmuted);
+    writeFileSync(muteFile, "a");
+    assert.equal((await receive("setImage", "mute")).payload.image, muted);
+    send(
+      "didReceiveSettings",
+      "mute",
+      { rows: [{ id: "b", flow: "output" }] },
+      toggle,
+    );
+    assert.equal((await receive("setImage", "mute")).payload.image, unmuted);
+    send("keyDown", "mute", {}, toggle);
+    assert.equal((await receive("setImage", "mute")).payload.image, muted);
+    assert.equal(readFileSync(muteFile, "utf8"), "b");
+    assert.equal(readFileSync(join(cwd, "current"), "utf8"), "a");
+    send("willDisappear", "mute", {}, toggle);
     external("blocked");
-    send("keyDown", "Sound Settings", {}, manifest.Actions[1].UUID);
+    send("keyDown", "Sound Settings", {}, manifest.Actions[2].UUID);
     assert.equal((await receive("showAlert")).context, "Sound Settings");
     send("keyDown");
     assert.equal((await receive("showAlert")).context, "first");

@@ -35,7 +35,7 @@ export function svg(row, active, label = "") {
   const transform = label
     ? "translate(72 55) scale(1.32)"
     : "translate(72 72) scale(1.5)";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" fill="${bg}"/><g transform="${transform} translate(-32 -32)">${glyph(row.icon, ink)}</g>${label ? `<text x="72" y="124" text-anchor="middle" font-family="Arial" font-size="21" fill="${ink}">${label}</text>` : ""}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" fill="${bg}"/><g transform="${transform} translate(-32 -32)">${glyph(row.icon, ink)}</g>${!active && !label && row.slash ? `<g stroke-linecap="round"><path stroke="${bg}" stroke-width="18" d="M26 118L118 26"/><path stroke="${ink}" stroke-width="10" d="M26 118L118 26"/></g>` : ""}${label ? `<text x="72" y="124" text-anchor="middle" font-family="Arial" font-size="21" fill="${ink}">${label}</text>` : ""}</svg>`;
 }
 export function state(row, devices) {
   const main = devices.find((d) => d.id === row.id && d.flow === row.flow);
@@ -59,4 +59,40 @@ export function plan(rows, devices, last) {
     }
   }
   return { current: rows[active], next };
+}
+
+export const toggleId = "com.kevinsashimi.audio.toggle";
+export function toggleRow(row) {
+  return {
+    uid: "toggle",
+    flow: "output",
+    icon: "speaker",
+    id: "",
+    slash: true,
+    ...colors,
+    ...row,
+  };
+}
+export function muteTarget(row, devices) {
+  return devices.find(
+    (d) => d.flow === row.flow && (row.id ? d.id === row.id : d.active),
+  );
+}
+
+// Same diagonal and contrasting outline for custom PNGs and their live previews.
+export function muteSlash(data, ink, bg) {
+  const rgb = (color) =>
+    color
+      .slice(1)
+      .match(/../g)
+      .map((v) => parseInt(v, 16));
+  const line = rgb(ink),
+    edge = rgb(bg);
+  for (let y = 0; y < 144; y++)
+    for (let x = 0; x < 144; x++) {
+      const t = Math.min(118, Math.max(26, (x - y + 144) / 2));
+      const distance = Math.hypot(x - t, y - (144 - t));
+      if (distance <= 9)
+        data.set(distance <= 5 ? line : edge, 4 * (y * 144 + x));
+    }
 }

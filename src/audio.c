@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <shellapi.h>
 #include <mmdeviceapi.h>
+#include <endpointvolume.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <stdio.h>
 #include <io.h>
@@ -37,8 +38,26 @@ static void field(LPWSTR value) {
     free(buf);
 }
 
+// Return -1 for an inaccessible mute state. Never infer "unmuted" on failure.
+static int endpointMute(IMMDevice *device, BOOL toggle) {
+    IAudioEndpointVolume *volume;
+    HRESULT hr = IMMDevice_Activate(device, &IID_IAudioEndpointVolume, CLSCTX_ALL,
+                                    NULL, (void **)&volume);
+    if (FAILED(hr)) return -1;
+    BOOL muted = FALSE;
+    hr = IAudioEndpointVolume_GetMute(volume, &muted);
+    if (toggle && SUCCEEDED(hr)) {
+        BOOL target = !muted;
+        hr = IAudioEndpointVolume_SetMute(volume, target, NULL);
+        if (SUCCEEDED(hr)) hr = IAudioEndpointVolume_GetMute(volume, &muted);
+        if (SUCCEEDED(hr) && !!muted != target) hr = E_FAIL;
+    }
+    IAudioEndpointVolume_Release(volume);
+    return FAILED(hr) ? -1 : !!muted;
+}
+
 // With a requested ID, preflight its direction and availability before any writes.
-static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR requested) {
+static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR requested, BOOL readMute) {
     IMMDeviceCollection *devices;
     check(IMMDeviceEnumerator_EnumAudioEndpoints(enumerator,flow,DEVICE_STATE_ACTIVE,&devices));
     UINT count;
@@ -69,6 +88,7 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
             field(id);
             putchar('\t');
             field(name.vt == VT_LPWSTR ? name.pwszVal : id);
+            if (readMute) printf("\t%d", endpointMute(device, FALSE));
             putchar('\n');
             PropVariantClear(&name);
         }
@@ -82,7 +102,8 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
 
 int wmain(int argc, wchar_t **argv) {
     // Launch independently of Core Audio availability, including on PCs with no endpoints.
-    if (argc == 2) {
+    BOOL readMute = argc == 2 && !wcscmp(argv[1], L"volumes");
+    if (argc == 2 && !readMute) {
         BOOL panel = !wcscmp(argv[1], L"panel");
         if (!panel && wcscmp(argv[1], L"settings")) return 4;
         check(CoInitializeEx(NULL, COINIT_APARTMENTTHREADED));
@@ -107,16 +128,29 @@ int wmain(int argc, wchar_t **argv) {
     IMMDeviceEnumerator *enumerator;
     check(CoCreateInstance(&CLSID_MMDeviceEnumerator,NULL,CLSCTX_ALL,
                            &IID_IMMDeviceEnumerator,(void **)&enumerator));
-    if (argc == 4 && !wcscmp(argv[1],L"select")) {
+    if (argc == 4 && !wcscmp(argv[1], L"toggle")) {
+        if (wcscmp(argv[2], L"input") && wcscmp(argv[2], L"output")) return 4;
+        EDataFlow flow = !wcscmp(argv[2], L"input") ? eCapture : eRender;
+        IMMDevice *device;
+        if (*argv[3]) {
+            scan(enumerator, flow, argv[3], FALSE);
+            check(IMMDeviceEnumerator_GetDevice(enumerator, argv[3], &device));
+        } else {
+            check(IMMDeviceEnumerator_GetDefaultAudioEndpoint(enumerator, flow, eMultimedia, &device));
+        }
+        int result = endpointMute(device, TRUE);
+        IMMDevice_Release(device);
+        if (result < 0) return 6;
+    } else if (argc == 4 && !wcscmp(argv[1],L"select")) {
         Policy *policy;
-        for (int i=0;i<2;i++) if (*argv[i+2]) scan(enumerator,i,argv[i+2]);
+        for (int i=0;i<2;i++) if (*argv[i+2]) scan(enumerator,i,argv[i+2],FALSE);
         check(CoCreateInstance(&policyClass,NULL,CLSCTX_ALL,&policyInterface,(void **)&policy));
         for (int i=0;i<2;i++) if (*argv[i+2])
             for (int role=0;role<3;role++) check(policy->table->set(policy,argv[i+2],role));
         policy->table->base.Release((IUnknown *)policy);
-    } else if (argc == 1) {
-        scan(enumerator,eRender,NULL);
-        scan(enumerator,eCapture,NULL);
+    } else if (argc == 1 || readMute) {
+        scan(enumerator,eRender,NULL,readMute);
+        scan(enumerator,eCapture,NULL,readMute);
     } else return 4;
     IMMDeviceEnumerator_Release(enumerator);
     CoUninitialize();

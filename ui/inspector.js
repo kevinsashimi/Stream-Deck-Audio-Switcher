@@ -1,8 +1,20 @@
-import { glyph, paths, colors, svg, state, palette } from "./model.js";
+import {
+  toggleId,
+  toggleRow,
+  muteTarget,
+  muteSlash,
+  glyph,
+  paths,
+  colors,
+  svg,
+  state,
+  palette,
+} from "./model.js";
 const main = document.querySelector("main"),
   statusLine = document.querySelector("#status"),
   add = document.querySelector("#add");
-let rows = [],
+let toggle = false,
+  rows = [],
   devices = [],
   expanded,
   error = "",
@@ -17,7 +29,13 @@ window.connectElgatoStreamDeckSocket = (
   encoded,
 ) => {
   const action = JSON.parse(encoded);
+  toggle = action.action === toggleId;
   rows = action.payload.settings.rows || [];
+  if (toggle) {
+    rows = [toggleRow(rows[0])];
+    add.hidden = true;
+    document.querySelector("header strong").textContent = "Toggle Audio Device";
+  }
   expanded = rows[0]?.uid;
   const socket = new WebSocket("ws://127.0.0.1:" + port);
   const send = (data) => socket.send(JSON.stringify({ context, ...data }));
@@ -138,6 +156,11 @@ async function preview(row, on, img) {
   ctx.globalCompositeOperation = "destination-over";
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 144, 144);
+  if (!on && row.slash) {
+    const composite = ctx.getImageData(0, 0, 144, 144);
+    muteSlash(composite.data, ink, bg);
+    ctx.putImageData(composite, 0, 0);
+  }
   img.src = ctx.canvas.toDataURL();
 }
 // Read bytes before decoding so embedded browsers need no file URL access.
@@ -245,7 +268,7 @@ function appearance(article, row) {
   for (const mode of ["on", "off"]) {
     const box = document.createElement("div");
     box.className = "look";
-    box.innerHTML = `<strong>${mode === "on" ? "On" : "Off"}</strong><button title="Reset ${mode} colors">↺</button><img alt="${mode} preview">`;
+    box.innerHTML = `<strong>${toggle ? (mode === "on" ? "Unmuted" : "Muted") : mode === "on" ? "On" : "Off"}</strong><button title="Reset ${mode} colors">↺</button><img alt="${mode} preview">`;
     const img = box.querySelector("img");
     const refresh = () => preview(row, mode === "on", img);
     const fields = [mode, mode + "Bg"];
@@ -329,6 +352,26 @@ function draw() {
       get(".summary").setAttribute("aria-expanded", "false");
       return;
     }
+    if (toggle) {
+      get(".bar").hidden = true;
+      const target = muteTarget(row, devices);
+      statusLine.textContent =
+        error ||
+        (!target
+          ? "Offline · Reconnect or choose another device."
+          : target.muted == null
+            ? "Mute status unavailable. Check Windows Sound."
+            : (target.muted ? "Muted" : "Unmuted") + " · " + target.name);
+      const slash = document.createElement("label");
+      slash.className = "caption";
+      slash.innerHTML = '<input type="checkbox">Show slash when muted';
+      slash.firstChild.checked = row.slash;
+      slash.firstChild.onchange = () => {
+        row.slash = slash.firstChild.checked;
+        change();
+      };
+      get("section").append(slash);
+    }
     const [flow, endpoint, mic] = article.querySelectorAll("select");
     flow.value = row.flow;
     flow.onchange = () => {
@@ -343,10 +386,15 @@ function draw() {
         row.icon = row.flow === "input" ? "microphone" : "speaker";
       change();
     };
-    options(endpoint, row.flow, row.id, row.name, "Choose device", (id, name) =>
-      Object.assign(row, { id, name }),
+    options(
+      endpoint,
+      row.flow,
+      row.id,
+      row.name,
+      toggle ? "Follow Windows default" : "Choose device",
+      (id, name) => Object.assign(row, { id, name }),
     );
-    get(".pair").hidden = row.flow !== "output";
+    get(".pair").hidden = toggle || row.flow !== "output";
     options(
       mic,
       "input",

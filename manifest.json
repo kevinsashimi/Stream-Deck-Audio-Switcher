@@ -1,7 +1,7 @@
 {
   "Name": "Audio Device Switcher",
   "Author": "kevinsashimi",
-  "Version": "1.1.0.0",
+  "Version": "1.2.0.0",
   "Description": "Select or cycle Windows playback and recording endpoints, with optional microphone pairing.",
   "UUID": "com.kevinsashimi.audio",
   "SDKVersion": 2,
@@ -27,6 +27,17 @@
           "TitleAlignment": "bottom",
           "FontSize": 9
         }
+      ]
+    },
+    {
+      "Name": "Toggle Audio Device",
+      "UUID": "com.kevinsashimi.audio.toggle",
+      "Tooltip": "Mute or unmute an input or output without changing Windows defaults.",
+      "Icon": "toggle",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "ui/index.html",
+      "States": [
+        { "Image": "toggle-key", "TitleAlignment": "bottom", "FontSize": 9 }
       ]
     },
     {

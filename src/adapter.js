@@ -16,16 +16,22 @@ export function audio(
         throw Error("Unknown sound shortcut");
       await run([destination]);
     },
-    async list() {
-      const data = await run([]);
+    async toggle(row) {
+      await run(["toggle", row.flow, row.id || ""]);
+    },
+    async list(readMute = false) {
+      const data = await run(readMute ? ["volumes"] : []);
       return data
         .split(/\r?\n/)
         .filter(Boolean)
         .map((line) => {
-          const [flow, selected, id, name] = line.split("\t");
+          const [flow, selected, id, name, mute] = line.split("\t");
           if (!id || !name || !["input", "output"].includes(flow))
             throw Error("Invalid endpoint");
-          return { flow, id, name, active: selected === "1" };
+          const device = { flow, id, name, active: selected === "1" };
+          if (readMute)
+            device.muted = mute === "1" ? true : mute === "0" ? false : null;
+          return device;
         });
     },
     async select(row) {

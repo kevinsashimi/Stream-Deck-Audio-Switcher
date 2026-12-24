@@ -4,6 +4,8 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
+> **Feature build 1.2.0.0** adds Toggle Audio Device. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
+
 **[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
 ## Install on Windows
@@ -17,10 +19,19 @@ You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The a
 | Action | What happens when you press it |
 | --- | --- |
 | **Switch Audio Device** | Selects one device or cycles through your list. Set up the rows below. |
+| **Toggle Audio Device** | Mutes or unmutes one playback or recording device without changing defaults. |
 | **Sound Settings** | Opens **Settings → System → Sound** for volume, input and output. |
 | **Sound Control Panel** | Opens the classic **Sound** dialog on the **Playback** tab. |
 
 The two shortcuts work immediately and leave your defaults alone.
+
+## Add a mute key
+
+Drag **Toggle Audio Device** onto its own key. It starts on **Output → Follow Windows default**. Choose **Input** to control a microphone, or pick a specific device to keep controlling it even when another device becomes the default. A disconnected fixed device shows **Offline** and never falls back to another device.
+
+Press once to invert the current Windows endpoint mute state. The key uses **Unmuted** colors when live and **Muted** colors when muted. Customize both previews and optionally turn off **Show slash when muted**. A custom label stays visible in either state. Changes made in Windows appear on the next refresh.
+
+**Microphone privacy** — A press on a muted microphone unmutes it system-wide. The key reports Windows endpoint mute. App-specific mute, physical switches and other microphones may have independent states. **Unknown** means Windows could not report mute status.
 
 ## Make your first switch
 
@@ -53,7 +64,7 @@ Click a row name to expand it. Use **↑** and **↓** to change the order or **
 - **On / Off** — Set the icon tint and background (**BG**) separately for each state. Watch the two previews as you edit. Use **↺** to reset a state. White tint preserves an uploaded image’s colors.
 - **Saving** — Changes save per key in your Stream Deck profile. Leave the app’s own key image and title at their defaults so the plugin can update them. Profiles contain selected device IDs, labels and resized 144 × 144 artwork. Keep profile exports private.
 
-## What the key is showing
+## What the Switch Audio Device key is showing
 
 A **✓** in the device list marks a Windows multimedia default. **On** means the row matches that default, even when muted. A paired row needs both defaults to match. When no row matches, the key shows the next available row in its Off colors.
 
@@ -97,6 +108,7 @@ The lockfile pins the official @elgato/streamdeck SDK 2.1.2 (manifest SDKVersion
 
 Use a test profile and note the original defaults for each role privately. Restore them after testing.
 
+- Check output and microphone mute with a fixed device and with Follow Windows default. Verify external mute, disconnect, reconnect and unchanged defaults. Restore original mute states.
 - Press each shortcut and verify the destination, Playback tab and unchanged defaults.
 - Install the package and check an actual keypad, inspector layout, endpoint names, title, color contrast, custom image and persistence across profile switches and app restart.
 - Verify single output, single input, mixed lists, wrapping and paired operation in Windows Sound. Check the untouched direction and the communications role separately.
