@@ -6,6 +6,8 @@ let rows = [],
   devices = [],
   expanded,
   error = "",
+  pendingPicker,
+  chooseIcon,
   save;
 window.connectElgatoStreamDeckSocket = (
   port,
@@ -19,6 +21,17 @@ window.connectElgatoStreamDeckSocket = (
   expanded = rows[0]?.uid;
   const socket = new WebSocket("ws://127.0.0.1:" + port);
   const send = (data) => socket.send(JSON.stringify({ context, ...data }));
+  chooseIcon = (row) => {
+    if (pendingPicker) return;
+    const id = crypto.randomUUID();
+    pendingPicker = { row, id };
+    send({
+      event: "sendToPlugin",
+      action: action.action,
+      payload: { request: "pickIcon", id },
+    });
+    draw();
+  };
   save = () => {
     if (
       socket.readyState !== undefined &&
@@ -46,6 +59,16 @@ window.connectElgatoStreamDeckSocket = (
   socket.onmessage = ({ data }) => {
     const msg = JSON.parse(data);
     if (msg.event !== "sendToPropertyInspector") return;
+    if (msg.payload.picker) {
+      if (pendingPicker?.id !== msg.payload.picker) return;
+      const { row } = pendingPicker;
+      pendingPicker = null;
+      draw();
+      if (msg.payload.error) statusLine.textContent = msg.payload.error;
+      else if (msg.payload.image && rows.includes(row))
+        decodeIcon(msg.payload.image, row);
+      return;
+    }
     devices = msg.payload.devices;
     error = msg.payload.error;
     draw();
@@ -133,6 +156,9 @@ async function importIcon(file, row) {
       "File unavailable. Copy the image from an image viewer and paste it here.";
     return;
   }
+  return decodeIcon(data, row);
+}
+async function decodeIcon(data, row) {
   let custom;
   try {
     const image = new Image();
@@ -201,18 +227,15 @@ function appearance(article, row) {
     };
     tiles.append(custom);
   }
-  const file = article.querySelector("[type=file]");
+
   const upload = document.createElement("button");
   upload.title = "Upload PNG, JPEG or WebP";
   upload.className = "upload";
   upload.textContent = "＋";
-  upload.onclick = () => file.click();
+  upload.disabled = !!pendingPicker;
+  if (pendingPicker?.row === row) upload.textContent = "…";
+  upload.onclick = () => chooseIcon(row);
   tiles.append(upload);
-  file.onchange = () => {
-    const selected = file.files[0];
-    file.value = "";
-    if (selected) importIcon(selected, row);
-  };
   article.ondragover = (event) => event.preventDefault();
   article.ondrop = (event) => {
     event.preventDefault();

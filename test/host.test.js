@@ -17,11 +17,13 @@ test(
     const dir = "dist/" + manifest.UUID + ".sdPlugin/";
     for (const file of ["plugin.js", "manifest.json"])
       copyFileSync(dir + file, join(cwd, file));
+    copyFileSync(dir + "brand.png", join(cwd, "音 楽.png"));
     writeFileSync(
       join(cwd, "mock.cjs"),
       `
  const fs=require('node:fs')
  require('node:child_process').execFile=(exe,args,options,done)=>{
+ if(exe.endsWith("picker.exe"))return done(null,{stdout:require("node:path").resolve("音 楽.png")})
  let current=fs.readFileSync('current','utf8')
  if(args.length){
  if(current==='blocked')return done(new Error('unavailable'))
@@ -92,11 +94,14 @@ test(
           context,
           device: "deck",
           action: manifest.Actions[0].UUID,
-          payload: {
-            controller: "Keypad",
-            coordinates: { row: 0, column: 0 },
-            settings,
-          },
+          payload:
+            event === "sendToPlugin"
+              ? settings
+              : {
+                  controller: "Keypad",
+                  coordinates: { row: 0, column: 0 },
+                  settings,
+                },
         }),
       );
     }
@@ -110,6 +115,10 @@ test(
       (await receive("sendToPropertyInspector")).payload.devices[0].active,
       true,
     );
+    send("sendToPlugin", "first", { request: "pickIcon", id: "example" });
+    const picked = (await receive("sendToPropertyInspector")).payload;
+    assert.equal(picked.picker, "example");
+    assert.ok(picked.image.startsWith("data:image/png;base64,iVBOR"));
     send("keyDown");
     const switched = (await receive("setImage", "first")).payload.image;
     assert.notEqual(first, switched);

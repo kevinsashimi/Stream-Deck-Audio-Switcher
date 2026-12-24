@@ -19,7 +19,7 @@ Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
 Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. Implementation and tests pushed. No merge, release or deployment.
 
-Version 1.0.2.0 includes one keypad action, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
+Version 1.0.3.0 includes one keypad action, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
 
 ## Decisions
 
@@ -27,11 +27,13 @@ On means the Windows multimedia default, independent of mute. Paired rows requir
 
 ## Cloud validation
 
+- Version 1.0.3.0 replaces the inspector file input with a bundled native Windows picker. Chromium exercised +, cancellation, invalid data, successful retry, paste and drop. The mock SDK host simulated a selected Unicode path and verified image delivery. Windows dialog operation in Stream Deck still needs manual testing.
+
 - Version 1.0.2.0 renames the action to Switch Audio Device and adds per-row label visibility and aliases. The mock host verified title updates. Chromium verified PNG upload with createImageBitmap unavailable, invalid-file recovery, paste, drag and drop, and persistence. The original user image was visible only in chat. Verify that exact file in the Windows Stream Deck inspector.
 
 - Version 1.0.1.0 centers built-in and uploaded artwork and replaces the volume glyph with a speaker cabinet. Raster checks confirmed all four built-in icons center within one pixel in both states.
 
-- Passed npm ci, npm run build, npm test (9 passed, none skipped), npm run validate and npm run pack. Both CLI commands used --no-update-check. All ten installer files passed ZIP integrity checks.
+- Passed npm ci, npm run build, npm test (9 passed, none skipped), npm run validate and npm run pack. Both CLI commands used --no-update-check. All eleven installer files passed ZIP integrity checks.
 - Synthetic tests cover direct selection, order, wrapping, unavailable devices, reconnects, mixed defaults, mic pairing, Unicode labels, isolated directions, glyphs and custom PNG tinting. A mock Stream Deck host exercised the bundled SDK, two keys, settings events, rapid presses, external changes and failure alerts.
 - Chromium checked inspector layout at 260, 280, 320 and 360 px with long names, plus settings round trips, upload, color reset, reordering and removal. No real audio defaults changed.
 

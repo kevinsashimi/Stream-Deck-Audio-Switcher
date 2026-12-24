@@ -37,29 +37,34 @@ for (const width of [256, 512])
   );
 const localZig =
   ".tools/ziglang/zig" + (process.platform === "win32" ? ".exe" : "");
-execFileSync(
-  existsSync(localZig) ? localZig : "zig",
-  [
-    "cc",
-    "-target",
-    "x86_64-windows-gnu",
-    "-municode",
-    "-Os",
-    "-s",
-    "src/audio.c",
-    "-lole32",
-    "-o",
-    dir + "/audio.exe",
-  ],
-  {
-    stdio: "inherit",
-    env: {
-      ZIG_GLOBAL_CACHE_DIR: process.cwd() + "/.tools/zig-cache",
-      ...process.env,
+for (const [name, flags] of [
+  ["audio", ["-lole32"]],
+  ["picker", ["-Wl,--subsystem,windows", "-lcomdlg32"]],
+]) {
+  execFileSync(
+    existsSync(localZig) ? localZig : "zig",
+    [
+      "cc",
+      "-target",
+      "x86_64-windows-gnu",
+      "-municode",
+      "-Os",
+      "-s",
+      `src/${name}.c`,
+      ...flags,
+      "-o",
+      dir + "/" + name + ".exe",
+    ],
+    {
+      stdio: "inherit",
+      env: {
+        ZIG_GLOBAL_CACHE_DIR: process.cwd() + "/.tools/zig-cache",
+        ...process.env,
+      },
     },
-  },
-);
-rmSync(dir + "/audio.pdb", { force: true });
+  );
+  rmSync(dir + "/" + name + ".pdb", { force: true });
+}
 await build({
   entryPoints: ["src/plugin.js"],
   platform: "node",

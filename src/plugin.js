@@ -1,3 +1,4 @@
+import { pickIcon } from "./picker.js";
 import deck, { SingletonAction } from "@elgato/streamdeck";
 import { plan, state } from "../ui/model.js";
 import { audio } from "./adapter.js";
@@ -106,7 +107,20 @@ class Switcher extends SingletonAction {
   onKeyDown({ action }) {
     schedule(() => update(action.id));
   }
-  onSendToPlugin({ action }) {
+  async onSendToPlugin({ action, payload }) {
+    if (payload?.request === "pickIcon") {
+      if (deck.ui.action?.id !== action.id) return;
+      const reply = { picker: payload.id };
+      try {
+        reply.image = await pickIcon();
+      } catch {
+        reply.error =
+          "Could not open the image. Choose a local PNG, JPEG or WebP and retry.";
+      }
+      if (deck.ui.action?.id === action.id)
+        await deck.ui.sendToPropertyInspector(reply);
+      return;
+    }
     const key = keys.get(action.id);
     if (key) {
       key.sent = null;

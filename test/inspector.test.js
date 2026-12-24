@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -88,16 +88,34 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await alias.fill("Soundbar");
   await show.uncheck();
   assert.equal((await saved()).rows[0].showName, false);
-  await page.setInputFiles("input[type=file]", {
-    name: "invalid.png",
-    mimeType: "image/png",
-    buffer: Buffer.from("invalid"),
-  });
+  async function choose(image) {
+    await page.click(".upload");
+    const request = await page.evaluate(() => sent.at(-1));
+    assert.equal(request.event, "sendToPlugin");
+    assert.equal(request.payload.request, "pickIcon");
+    await page.evaluate(
+      ({ picker, image }) => {
+        socket.onmessage({
+          data: JSON.stringify({
+            event: "sendToPropertyInspector",
+            payload: { picker, image },
+          }),
+        });
+      },
+      { picker: request.payload.id, image },
+    );
+  }
+  await choose(null);
+  assert.equal((await saved()).rows[0].icon, "earbuds");
+  await choose("data:image/png;base64,aW52YWxpZA==");
   await page.waitForFunction(() =>
     document.querySelector("#status").textContent.includes("decoded"),
   );
   assert.equal((await saved()).rows[0].icon, "earbuds");
-  await page.setInputFiles("input[type=file]", dir + "/brand.png");
+  await choose(
+    "data:image/png;base64," +
+      readFileSync(dir + "/brand.png").toString("base64"),
+  );
   await page.waitForSelector('[title="Custom image"]');
   for (const type of ["paste", "drop"]) {
     const before = (await saved()).rows[0].custom;
