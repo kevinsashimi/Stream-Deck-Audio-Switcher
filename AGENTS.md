@@ -1,0 +1,3 @@
+# Audio Device Switcher
+
+Build a Windows Stream Deck keypad plugin. Read PROJECT.md before editing. Work on feature/audio-switcher, leave main reviewable and do not merge or publish. Keep changes in this repository. No credentials, machine-specific settings, screenshots, personal data or audio device inventories in Git. Review staged files. Use meaningful commits, push the branch if supported, and update PROJECT.md with validation results, limitations and synchronization status. Cloud uses a separate checkout. Never assume Windows hardware is present. Avoid changing actual default audio devices in tests.
