@@ -19,13 +19,15 @@ Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
 Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. The owner authorized integration into main and a private GitHub release for v1.1.0.0. See GitHub Releases for published installers. No deployment.
 
-Feature version 1.6.0.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
+Feature version 1.6.1.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
 
 ## Decisions
 
 For Switch Audio Device, On means the Windows multimedia default, independent of mute. Paired rows require both defaults. Mixed lists advance from the last selected row while it remains active, falling back to the first active row on appearance or deselection. The plugin polls visible keys every 1.5 seconds and serializes presses across keys. Explicitly selected flows set all three Windows roles. Default writes use undocumented IPolicyConfig and paired writes are sequential.
 
 ## Cloud validation
+
+- Version 1.6.1.0 on feature/audio-switcher changes Sound Settings to lavender (#BBA5FF). Verified the installer contains dark sliders on a lavender background, a mint toggle and a sky-blue panel. All 27 tests, validation and packaging passed. Hardware and local sync pending.
 
 - Version 1.6.0.0 on feature/audio-switcher pairs a Bluetooth output with a unique same-container input by default. Checked the opt-out and mic status in Chromium and tested simulated disable, enable, disconnect, mic-only recovery, reconnect, ambiguous matches and partial failures. Confirm real Windows container reporting and both profile states on hardware. Local synchronization pending.
 
