@@ -2,14 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { changeEndpoint, reconnectFrame } from "../src/toggle.js";
 
-function scenario(
-  states,
-  behavior = "auto",
-  result = "requested",
-  flow = "input",
-) {
+function scenario(states, hold = false, result = "requested", flow = "input") {
   const events = [];
-  const row = { id: "target", flow, behavior };
+  const row = { id: "target", flow, behavior: "bluetooth" };
   const adapter = {
     async list() {
       return [
@@ -28,7 +23,7 @@ function scenario(
       () => assert.fail("fixed target"),
       () => events.push("spinner"),
       () => true,
-      async () => {},
+      { hold, wait: async () => {} },
     );
   return { events, press, adapter };
 }
@@ -75,42 +70,40 @@ test("unknown state and a missing endpoint never write to a different device", a
   assert.deepEqual(events, []);
 });
 test("driver disconnect waits for a disconnected endpoint without disabling it", async () => {
-  const { press, events } = scenario(["Enabled", "Enabled", "Disconnected"]);
+  const { press, events } = scenario(
+    ["Enabled", "Enabled", "Disconnected"],
+    true,
+  );
   await press();
   assert.deepEqual(events, [["disconnect", "target"]]);
 });
 test("Bluetooth only never falls back and rejects an unchanged connection", async () => {
   for (const result of ["unsupported", "requested"]) {
-    const { press, events } = scenario(["Enabled"], "bluetooth", result);
+    const { press, events } = scenario(["Enabled"], true, result);
     await assert.rejects(press(), /disconnect/);
     assert.deepEqual(events, [["disconnect", "target"]]);
   }
 });
-test("unsupported automatic mode falls back to verified endpoint disable", async () => {
-  const { press, events } = scenario(
-    ["Enabled", "Enabled", "Disabled"],
-    "auto",
-    "unsupported",
-  );
+test("tap ignores legacy Bluetooth mode", async () => {
+  const { press, events } = scenario(["Enabled", "Disabled"]);
   await press();
-  assert.deepEqual(events, [
-    ["disconnect", "target"],
-    ["disable", "target"],
-  ]);
+  assert.deepEqual(events, [["disable", "target"]]);
+});
+test("hold never enables or reconnects an inactive device", async () => {
+  for (const status of ["Disabled", "Disconnected"]) {
+    const { press, events } = scenario([status], true);
+    await assert.rejects(press(), /connected Bluetooth/);
+    assert.deepEqual(events, []);
+  }
 });
 test("endpoint mode never treats a still-enabled endpoint as success", async () => {
-  const { press, events } = scenario(["Enabled"], "endpoint");
+  const { press, events } = scenario(["Enabled"]);
   await assert.rejects(press(), /Disable not confirmed/);
   assert.deepEqual(events, [["disable", "target"]]);
 });
 
-test("Auto bypasses Bluetooth for a display and waits for slow endpoint changes", async () => {
-  const { press, adapter, events } = scenario(
-    [],
-    "auto",
-    "requested",
-    "output",
-  );
+test("Tap bypasses Bluetooth for a display and waits for slow endpoint changes", async () => {
+  const { press, adapter, events } = scenario([], false, "requested", "output");
   const states = [
     "Enabled",
     ...Array(10).fill("Enabled"),
@@ -132,12 +125,7 @@ test("Auto bypasses Bluetooth for a display and waits for slow endpoint changes"
 });
 
 test("disconnected monitor never triggers a wireless retry or a fallback device write", async () => {
-  const { press, adapter, events } = scenario(
-    [],
-    "auto",
-    "requested",
-    "output",
-  );
+  const { press, adapter, events } = scenario([], false, "requested", "output");
   adapter.list = async () => [
     { id: "target", flow: "output", display: true, status: "Disconnected" },
   ];

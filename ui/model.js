@@ -62,7 +62,9 @@ export function plan(rows, devices, last) {
 }
 
 export const toggleId = "com.kevinsashimi.audio.toggle";
-export function toggleRow(row) {
+export const holdMs = 750;
+export function toggleRow(saved) {
+  const { behavior, ...row } = saved ?? {};
   return {
     uid: "toggle",
     flow: "output",
@@ -71,7 +73,6 @@ export function toggleRow(row) {
     slash: true,
     ...colors,
     ...row,
-    behavior: row?.behavior ?? "endpoint",
   };
 }
 export function toggleTarget(row, devices) {

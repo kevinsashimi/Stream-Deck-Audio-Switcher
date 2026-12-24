@@ -1,7 +1,14 @@
 import { changeEndpoint, reconnectFrame } from "./toggle.js";
 import { pickIcon } from "./picker.js";
 import deck, { SingletonAction } from "@elgato/streamdeck";
-import { plan, state, toggleId, toggleRow, toggleTarget } from "../ui/model.js";
+import {
+  plan,
+  state,
+  holdMs,
+  toggleId,
+  toggleRow,
+  toggleTarget,
+} from "../ui/model.js";
 import { audio } from "./adapter.js";
 import { render } from "./render.js";
 
@@ -202,7 +209,50 @@ async function remember(key, id) {
 
 class Toggle extends Switcher {
   manifestId = toggleId;
-  async onKeyDown({ action }) {
+
+  onKeyDown({ action }) {
+    const key = keys.get(action.id);
+    if (!key || key.working || key.press) return;
+    const press = { start: performance.now(), consumed: false };
+    key.press = press;
+    press.timer = setTimeout(() => {
+      if (keys.get(action.id) !== key || key.press !== press) return;
+      press.consumed = true;
+      this.execute(action, true).catch(() =>
+        deck.logger.error("Toggle failed"),
+      );
+    }, holdMs);
+  }
+
+  onKeyUp({ action }) {
+    const key = keys.get(action.id);
+    if (!key?.press) return;
+    const press = key.press;
+    clearTimeout(press.timer);
+    delete key.press;
+    if (!press.consumed)
+      return this.execute(action, performance.now() - press.start >= holdMs);
+  }
+
+  onDidReceiveSettings(event) {
+    const key = keys.get(event.action.id);
+    const previous = key?.rows[0];
+    super.onDidReceiveSettings(event);
+    if (
+      key?.press &&
+      (previous.flow !== key.rows[0].flow || previous.id !== key.rows[0].id)
+    ) {
+      clearTimeout(key.press.timer);
+      delete key.press;
+    }
+  }
+
+  onWillDisappear(event) {
+    clearTimeout(keys.get(event.action.id)?.press?.timer);
+    super.onWillDisappear(event);
+  }
+
+  async execute(action, hold) {
     const key = keys.get(action.id);
     if (!key || key.working) return;
     key.working = true;
@@ -211,8 +261,7 @@ class Toggle extends Switcher {
     const current = () =>
       keys.get(action.id) === key &&
       key.rows[0].flow === row.flow &&
-      key.rows[0].id === row.id &&
-      key.rows[0].behavior === row.behavior;
+      key.rows[0].id === row.id;
     let timer;
     const animate = () => {
       key.animating = true;
@@ -232,6 +281,7 @@ class Toggle extends Switcher {
         (id) => remember(key, id),
         animate,
         current,
+        { hold },
       );
     } catch (err) {
       if (current()) {

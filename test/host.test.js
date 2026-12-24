@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { WebSocketServer } from "ws";
 import {
+  existsSync,
   readFileSync,
   mkdtempSync,
   copyFileSync,
@@ -40,7 +41,11 @@ test(
  setTimeout(()=>fs.writeFileSync("disabled",""),310)
  return done(null,{stdout:""})
  }
- if(args[0]==="disconnect")return done(new Error("unexpected Bluetooth command"))
+ if(args[0]==="disconnect"){
+ fs.writeFileSync("disabled","offline")
+ fs.writeFileSync("current","a")
+ return done(null,{stdout:"requested"})
+ }
  if(args[0]==="disable"||args[0]==="enable"){
  fs.writeFileSync("disabled",args[0]==="disable"?args[2]:"")
  if(current===args[2]&&args[0]==="disable")fs.writeFileSync("current","b")
@@ -190,9 +195,10 @@ test(
     send("willAppear", "toggle", {}, toggle);
     const enabled = (await receive("setImage", "toggle")).payload.image;
     send("keyDown", "toggle", {}, toggle);
+    send("keyUp", "toggle", {}, toggle);
     const restored = (await receive("setSettings", "toggle")).payload;
     assert.equal(restored.rows[0].restoreId, "a");
-    assert.equal(restored.rows[0].behavior, "endpoint");
+    assert.equal(restored.rows[0].behavior, undefined);
     const disabled = (await receive("setImage", "toggle")).payload.image;
     assert.notEqual(enabled, disabled);
     assert.equal(readFileSync(disabledFile, "utf8"), "a");
@@ -201,17 +207,27 @@ test(
     send("willAppear", "toggle", restored, toggle);
     assert.equal((await receive("setImage", "toggle")).payload.image, disabled);
     send("keyDown", "toggle", restored, toggle);
+    send("keyUp", "toggle", restored, toggle);
     assert.equal((await receive("setImage", "toggle")).payload.image, enabled);
     assert.equal(readFileSync(disabledFile, "utf8"), "");
     writeFileSync(disabledFile, "b");
     assert.equal((await receive("setImage", "toggle")).payload.image, disabled);
     send("willDisappear", "toggle", {}, toggle);
-    writeFileSync(disabledFile, "offline");
+    writeFileSync(disabledFile, "");
     const wireless = { rows: [{ id: "b", flow: "output" }] };
     send("willAppear", "wireless", wireless, toggle);
     await receive("setImage", "wireless");
     send("keyDown", "wireless", wireless, toggle);
-    send("keyDown", "wireless", wireless, toggle);
+    await receive("setImage", "wireless");
+    assert.equal(readFileSync(disabledFile, "utf8"), "offline");
+    send("keyUp", "wireless", wireless, toggle);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.equal(readFileSync(disabledFile, "utf8"), "offline");
+    assert.equal(existsSync(join(cwd, "attempts")), false);
+    for (let i = 0; i < 2; i++) {
+      send("keyDown", "wireless", wireless, toggle);
+      send("keyUp", "wireless", wireless, toggle);
+    }
     const frame = (await receive("setImage", "wireless")).payload.image;
     assert.match(
       Buffer.from(frame.split(",")[1], "base64").toString(),

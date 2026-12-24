@@ -225,9 +225,8 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
     "Follow Windows default",
   );
   await page.selectOption("[aria-label=Device]", "m");
-  const behavior = page.getByLabel("On press");
-  assert.equal(await behavior.inputValue(), "endpoint");
-  await behavior.selectOption("bluetooth");
+  assert.equal(await page.getByLabel("On press").count(), 0);
+  assert.equal(await page.getByText(/Hold 750 ms/).count(), 1);
   const slash = page.getByLabel("Show slash when disabled");
   assert.equal(await slash.isChecked(), true);
   const preview = page.locator('[alt="off preview"]');
@@ -237,7 +236,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   const toggleSettings = await saved();
   assert.equal(toggleSettings.rows[0].id, "m");
   await open(toggleSettings, "toggle");
-  assert.equal(await behavior.inputValue(), "bluetooth");
+  assert.equal(toggleSettings.rows[0].behavior, undefined);
   assert.equal(await slash.isChecked(), false);
   assert.equal(
     await page.evaluate(() => document.body.scrollWidth <= innerWidth),

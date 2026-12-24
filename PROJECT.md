@@ -19,13 +19,15 @@ Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
 Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. The owner authorized integration into main and a private GitHub release for v1.1.0.0. See GitHub Releases for published installers. No deployment.
 
-Feature version 1.3.2.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
+Feature version 1.4.0.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
 
 ## Decisions
 
 For Switch Audio Device, On means the Windows multimedia default, independent of mute. Paired rows require both defaults. Mixed lists advance from the last selected row while it remains active, falling back to the first active row on appearance or deselection. The plugin polls visible keys every 1.5 seconds and serializes presses across keys. Explicitly selected flows set all three Windows roles. Default writes use undocumented IPolicyConfig and paired writes are sequential.
 
 ## Cloud validation
+
+- Version 1.4.0.0 replaces all toggle modes with tap to disable or enable and a 750 ms hold to disconnect Bluetooth audio. The simulated host confirmed release does nothing and the next tap reconnects with animation. Verify gestures, driver support and display audio on Windows. Local sync pending.
 
 - Version 1.3.2.0 defaults new toggle keys to Disable endpoint. Explicit Bluetooth and Auto preferences persist. Auto bypasses Bluetooth for Windows display audio. Simulated tests covered delayed HDMI/DisplayPort changes and disconnected monitors. Actual monitor driver verification and local sync remain pending on feature/audio-switcher.
 
@@ -43,7 +45,7 @@ For Switch Audio Device, On means the Windows multimedia default, independent of
 
 - Version 1.0.1.0 centers built-in and uploaded artwork and replaces the volume glyph with a speaker cabinet. Raster checks confirmed all four built-in icons center within one pixel in both states.
 
-- Passed npm ci, npm run build, npm test (21 passed, none skipped), npm run validate and npm run pack. Both CLI commands used --no-update-check. All seventeen installer files passed ZIP integrity checks.
+- Passed npm ci, npm run build, npm test (22 passed, none skipped), npm run validate and npm run pack. Both CLI commands used --no-update-check. All seventeen installer files passed ZIP integrity checks.
 - Synthetic tests cover direct selection, order, wrapping, unavailable devices, reconnects, mixed defaults, mic pairing, Unicode labels, isolated directions, glyphs and custom PNG tinting. A mock Stream Deck host exercised the bundled SDK, two keys, settings events, rapid presses, external changes and failure alerts.
 - Chromium checked inspector layout at 260, 280, 320 and 360 px with long names, plus settings round trips, upload, color reset, reordering and removal. No real audio defaults changed.
 

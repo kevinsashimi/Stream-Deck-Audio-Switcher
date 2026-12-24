@@ -13,7 +13,7 @@ export async function changeEndpoint(
   remember,
   progress,
   current,
-  wait = delay,
+  { wait = delay, hold = false } = {},
 ) {
   const device = toggleTarget(row, await adapter.list(true));
   if (!current()) return;
@@ -28,25 +28,22 @@ export async function changeEndpoint(
     (await adapter.list(true)).find((d) => d.id === id && d.flow === row.flow)
       ?.status;
   try {
-    if (device.display && row.behavior === "bluetooth") {
+    if (hold && (device.display || device.status !== "Enabled")) {
       throw Error(
-        "Monitor audio uses HDMI or DisplayPort. Choose Disable endpoint.",
+        "Hold requires connected Bluetooth audio. Tap to toggle or reconnect.",
       );
     }
     if (device.status === "Enabled") {
       if (!row.id) await remember(id);
       if (!current()) return;
-      if (
-        !device.display &&
-        (row.behavior === "auto" || row.behavior === "bluetooth")
-      ) {
+      if (hold) {
         let result;
         try {
           result = await adapter.change("disconnect", device);
         } catch {
           if ((await read()) === "Disconnected") return;
           throw Error(
-            "Bluetooth disconnect failed. Check Windows Bluetooth settings or choose Disable endpoint.",
+            "Bluetooth disconnect failed. Check Windows Bluetooth settings.",
           );
         }
         if (result === "requested") {
@@ -58,12 +55,9 @@ export async function changeEndpoint(
             "Bluetooth audio disconnect not confirmed. Check Bluetooth settings in Windows.",
           );
         }
-        if (result !== "unsupported" || row.behavior === "bluetooth") {
-          throw Error(
-            "Bluetooth audio disconnect unavailable. Use Windows Bluetooth settings.",
-          );
-        }
-        if (!current()) return;
+        throw Error(
+          "Bluetooth audio disconnect unavailable. Use Windows Bluetooth settings.",
+        );
       }
       await adapter.change("disable", device);
       for (let i = 0; i <= 15; i++) {

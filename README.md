@@ -4,7 +4,7 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **Feature build 1.3.2.0** changes existing Toggle Audio Device keys from mute to disable/enable. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
+> **Feature build 1.4.0.0** replaces the Toggle Audio Device mode dropdown with tap and hold gestures on all keys. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
 
 **[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
@@ -19,7 +19,7 @@ You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The a
 | Action | What happens when you press it |
 | --- | --- |
 | **Switch Audio Device** | Selects one device or cycles through your list. Set up the rows below. |
-| **Toggle Audio Device** | Disconnects Bluetooth audio or disables an endpoint. Press again to reconnect or enable it. |
+| **Toggle Audio Device** | Tap to disable or enable. Hold to disconnect Bluetooth audio. Tap again to reconnect. |
 | **Sound Settings** | Opens **Settings → System → Sound** for volume, input and output. |
 | **Sound Control Panel** | Opens the classic **Sound** dialog on the **Playback** tab. |
 
@@ -29,22 +29,20 @@ The two shortcuts work immediately and leave your defaults alone.
 
 Drag **Toggle Audio Device** onto a key. Choose **Output** or **Input** and select the device. For wireless headphones, choose their specific output so the key can find them even when they are offline.
 
-Choose **On press** in the key inspector.
+- **Tap** to disable or enable the selected Windows endpoint. Bluetooth can stay connected.
+- **Hold for 750 ms** to [disconnect Bluetooth audio](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/ksproperty-oneshot-disconnect). Release the key once the disconnect starts. If the driver refuses or Windows cannot confirm the disconnect, the key alerts you without disabling the endpoint. Other Bluetooth profiles may stay connected.
+- **Tap again** while disconnected to try reconnecting the same device. Watch for the rotating ring.
 
-- **Disconnect Bluetooth audio** sends a [driver disconnect request](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/ksproperty-oneshot-disconnect) for the selected audio profile. It waits for Windows to report the endpoint disconnected. If the driver refuses or the endpoint stays active, the key alerts you. Other profiles can keep the Bluetooth device connected.
-- **Disable endpoint** (default for new keys) disables the selected Windows playback or recording endpoint. Verify in Sound Control Panel with **Show Disabled Devices** turned on. Bluetooth can remain connected.
-- **Auto** uses endpoint disable directly for outputs Windows identifies as displays. For other devices it tries Bluetooth audio disconnect first. If the request is unsupported, it falls back to disabling the endpoint.
+**Monitor audio** — Choose the monitor’s HDMI or DisplayPort output directly. Keep the display awake and tap the key. To verify, open Sound Control Panel → Playback and turn on **Show Disabled Devices**. The screen stays on.
 
-**Monitor audio** — Select Output, choose the monitor’s HDMI or DisplayPort audio device directly and set On press to Disable endpoint. Keep the monitor awake. Check the Playback tab in Sound Control Panel with Show Disabled Devices enabled. This only changes audio. The screen stays on. Existing keys retain explicitly saved modes.
-
-| Key state | What a press does |
+| Key state | What a tap does |
 | --- | --- |
-| Enabled | Runs the selected disconnect or disable operation. Windows may route sound or recording to another device. |
+| Enabled | Disables the endpoint. Windows may route sound or recording to another device. |
 | Disabled | Enables the same endpoint. If it stays disconnected, the plugin asks the audio driver to reconnect. |
 | Offline | Requests a reconnect if Windows can still find the endpoint. Wired devices need to be plugged back in. |
 | Reconnecting | A rotating ring shows that the plugin is waiting for Windows. Additional presses are ignored. |
 
-**Upgrading from 1.2** — Existing toggle keys keep their settings, but the button now disconnects audio or disables the endpoint instead of muting it. Disabling a microphone may switch recording to another microphone. Do not use this as a privacy mute. The other direction, Bluetooth radio, pairing and Device Manager hardware are left alone.
+**Upgrading from 1.2** — Existing keys keep their device and artwork. Tapping disables or enables the endpoint. Disabling a microphone may switch recording to another microphone. Do not use this as a privacy mute. The other direction, Bluetooth radio, pairing and Device Manager hardware are left alone.
 
 **Follow Windows default** remembers which endpoint it disconnected or disabled, including across key reloads. Once that endpoint is active again the key resumes following Windows. Re-enabling a device does not force Windows to make it the default. Use **Switch Audio Device** for that. The two keys can sit side by side.
 
@@ -131,7 +129,7 @@ The lockfile pins the official @elgato/streamdeck SDK 2.1.2 (manifest SDKVersion
 
 Use a test profile and note the original defaults for each role privately. Restore them after testing.
 
-- Check fixed and follow-default disable/enable on both directions. Verify fallback routing, key reload, external state changes, paired Bluetooth reconnection and timeout. Restore enabled states and defaults.
+- Check fixed and follow-default disable/enable on both directions. Verify fallback routing, key reload, external state changes, a 750 ms Bluetooth hold, release without reconnecting, then a tap to reconnect and a timeout with the device powered off. Restore enabled states and defaults.
 - Press each shortcut and verify the destination, Playback tab and unchanged defaults.
 - Install the package and check an actual keypad, inspector layout, endpoint names, title, color contrast, custom image and persistence across profile switches and app restart.
 - Verify single output, single input, mixed lists, wrapping and paired operation in Windows Sound. Check the untouched direction and the communications role separately.

@@ -1,5 +1,6 @@
 import {
   toggleId,
+  holdMs,
   toggleRow,
   toggleTarget,
   disabledSlash,
@@ -362,31 +363,11 @@ function draw() {
         (!target
           ? "Offline · Reconnect or choose another device."
           : target.status + " · " + target.name);
-      const mode = document.createElement("label");
-      mode.className = "caption";
-      mode.innerHTML =
-        '<span>On press</span><select aria-label="On press"><option value="endpoint">Disable endpoint</option><option value="bluetooth">Disconnect Bluetooth audio</option><option value="auto">Auto</option></select>';
-      const choice = mode.querySelector("select");
-      choice.value = row.behavior;
-      choice.onchange = () => {
-        row.behavior = choice.value;
-        change();
-      };
-      get(".pick").after(mode);
       const hint = document.createElement("p");
-      hint.textContent =
-        choice.value === "bluetooth"
-          ? "Disconnects audio only. Other Bluetooth profiles may stay connected."
-          : choice.value === "endpoint"
-            ? "Disables the Windows audio endpoint. Bluetooth stays paired."
-            : "Display audio uses endpoint disable. Other devices try Bluetooth disconnect first.";
-      if (target?.display) {
-        hint.textContent =
-          choice.value === "bluetooth"
-            ? "For monitor audio, select Disable endpoint."
-            : "Controls HDMI or DisplayPort audio only. Windows may change the default output.";
-      }
-      mode.after(hint);
+      hint.textContent = target?.display
+        ? "Tap to disable or enable monitor audio. Keep the display awake."
+        : `Tap to disable or enable. Hold ${holdMs} ms to disconnect Bluetooth audio. Tap again to reconnect.`;
+      get(".pick").after(hint);
       const slash = document.createElement("label");
       slash.className = "caption";
       slash.innerHTML = '<input type="checkbox">Show slash when disabled';
