@@ -4,15 +4,15 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **Feature build 1.6.1.0** gives Sound Settings a lavender background (`#BBA5FF`). Toggle Audio Device includes the matching Bluetooth microphone by default on new and existing output keys. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
+> **New in v1.6.1.0** — Sound Settings now has dark sliders on a lavender background. Toggle Audio Device includes the matching Bluetooth microphone by default on new and existing output keys. Check the mic name before pressing the key.
 
-**[Download the v1.1.0.0 Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
+**[Download the v1.6.1.0 Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases/download/v1.6.1.0/com.kevinsashimi.audio.streamDeckPlugin)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
 ## Install on Windows
 
 You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The app provides Node.js and the plugin bundles both Windows helpers. No separate audio utility is required.
 
-1. For the lavender key and Toggle Audio Device, use the supplied **v1.6.1.0** installer or [build it from source](#rebuild-and-test). For the older **v1.1.0.0** release, sign in to GitHub with access to this repository and use the download link above.
+1. Sign in to GitHub with access to this private repository. Use the download link above or open the [v1.6.1.0 release](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases/tag/v1.6.1.0) and download the installer.
 2. Open Stream Deck, double-click **com.kevinsashimi.audio.streamDeckPlugin** and confirm installation. This build is unsigned. Follow your organization's software policy.
 3. Find **Audio Device Switcher** in the actions sidebar. Drag an action onto an empty keypad key.
 
