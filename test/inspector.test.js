@@ -88,6 +88,28 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await page.click("#add");
   await page.selectOption("[aria-label=Device]", "a");
   await page.selectOption('[aria-label="Pair microphone"]', "m");
+  await page.setViewportSize({ width: 260, height: 480 });
+  for (const name of [
+    "soundbar",
+    "stereo speakers",
+    "headset",
+    "television",
+    "Bluetooth speaker",
+    "laptop",
+    "audio interface",
+  ]) {
+    await page.click(`.tiles [title="${name}"]`);
+    assert.equal((await saved()).rows[0].icon, name);
+    assert.equal(
+      await page.locator('.tiles [aria-pressed="true"]').getAttribute("title"),
+      name,
+    );
+  }
+  await open(await saved());
+  assert.equal(
+    await page.locator('.tiles [aria-pressed="true"]').getAttribute("title"),
+    "audio interface",
+  );
   await page.click("[title=monitor]");
   assert.equal((await saved()).rows[0].icon, "monitor");
   assert.equal(
@@ -244,7 +266,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await slash.uncheck();
   assert.notEqual(await preview.getAttribute("src"), before);
   await page.click('[aria-label="Disabled"]');
-  await page.click('[title="headphones"]');
+  await page.click('[title="headset"]');
   await page.click('[aria-label="Offline"]');
   assert.equal(
     await page.locator('[title="microphone"]').getAttribute("aria-pressed"),
@@ -269,7 +291,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await page.waitForSelector('[title="Custom image"]');
   const toggleSettings = await saved();
   assert.equal(toggleSettings.rows[0].icon, "microphone");
-  assert.equal(toggleSettings.rows[0].disabled.icon, "headphones");
+  assert.equal(toggleSettings.rows[0].disabled.icon, "headset");
   assert.equal(toggleSettings.rows[0].offline.icon, "custom");
   assert.equal(toggleSettings.rows[0].offline.showStatus, false);
   assert.equal(toggleSettings.rows[0].id, "m");

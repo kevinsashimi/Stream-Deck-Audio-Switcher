@@ -132,6 +132,8 @@ section {
   color: white;
 }
 .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(36px, 1fr));
   margin: 8px 0;
 }
 .tiles button {

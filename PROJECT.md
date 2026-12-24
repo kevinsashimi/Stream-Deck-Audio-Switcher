@@ -5,7 +5,7 @@ Switch Windows audio endpoints with one Stream Deck key and show the real defaul
 
 ## Requirements
 - Per key, add, remove and reorder any number of input or output entries. One entry selects directly. Multiple entries cycle and wrap on press. Skip disconnected devices. Optionally pair an output with a microphone. Preserve the unrelated default when unpaired.
-- Compact dark property inspector with numbered rows, direction and device pickers, original speaker, earbuds, headphones and microphone glyphs, selection highlight, custom image upload and preview. Independent active and inactive foreground and background colors with reset for each device. Persist per key.
+- Compact dark property inspector with numbered rows, direction and device pickers, 12 original audio and device glyphs, selection highlight, custom image upload and preview. Independent active and inactive foreground and background colors with reset for each device. Persist per key.
 - Track external changes, including reconnects. Dim inactive keys. Handle missing endpoints and failures visibly. No quotas or badges.
 
 ## Architecture
@@ -19,13 +19,15 @@ Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
 Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. The owner authorized merging completed plugin releases into main, updating the README and releasing installers on private GitHub from v1.6.1.0 onward. See GitHub Releases for published installers. No deployment.
 
-Version 1.6.1.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is excluded from main. GitHub blocked direct release asset uploads, so the release tag includes the verified installer under dist/.
+Version 1.7.0.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is excluded from main. GitHub blocked direct release asset uploads, so the release tag includes the verified installer under dist/.
 
 ## Decisions
 
 For Switch Audio Device, On means the Windows multimedia default, independent of mute. Paired rows require both defaults. Mixed lists advance from the last selected row while it remains active, falling back to the first active row on appearance or deselection. The plugin polls visible keys every 1.5 seconds and serializes presses across keys. Explicitly selected flows set all three Windows roles. Default writes use undocumented IPolicyConfig and paired writes are sequential.
 
 ## Cloud validation
+
+- Version 1.7.0.0 adds seven icons and a responsive picker. All 27 tests passed, including centering all 12 glyphs, selecting each new icon at 260 px and restoring selections. Stream Deck validation, packaging and installer integrity checks passed. Windows hardware checks and local sync remain pending.
 
 - Version 1.6.1.0 on feature/audio-switcher changes Sound Settings to lavender (#BBA5FF). Verified the installer contains dark sliders on a lavender background, a mint toggle and a sky-blue panel. All 27 tests, validation and packaging passed. Verified the README illustrations and shortcut colors against the build. The install guide now links to v1.6.1.0. Hardware and local sync pending.
 
