@@ -132,6 +132,25 @@ class Switcher extends SingletonAction {
   }
 }
 deck.actions.registerAction(new Switcher());
+class SoundShortcut extends SingletonAction {
+  constructor(destination) {
+    super();
+    this.destination = destination;
+    this.manifestId = "com.kevinsashimi.audio." + destination;
+  }
+  async onKeyDown({ action }) {
+    try {
+      await adapter.open(this.destination);
+    } catch {
+      deck.logger.error(
+        "Windows could not open the sound shortcut: " + this.destination,
+      );
+      await action.showAlert();
+    }
+  }
+}
+for (const destination of ["settings", "panel"])
+  deck.actions.registerAction(new SoundShortcut(destination));
 deck.connect();
 setInterval(() => {
   if (keys.size && !busy) schedule(() => update());

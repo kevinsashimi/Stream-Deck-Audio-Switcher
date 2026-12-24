@@ -1,6 +1,6 @@
 # Audio Device Switcher
 
-One Stream Deck keypad action selects a Windows playback or recording device. Add more rows to cycle through them in order.
+The Switch Audio Device action selects a Windows playback or recording device. Add more rows to cycle through them in order.
 
 ## Install on Windows
 
@@ -10,6 +10,15 @@ One Stream Deck keypad action selects a Windows playback or recording device. Ad
 4. For an output, leave **Pair mic** at **Keep current** to preserve input, or select a recording endpoint. Input-only rows leave output alone. Use the arrows to move a row, × to remove it, and the row name to expand it.
 5. Toggle **Show name** in each row to show or hide the active key label. Enter a short custom label or clear it to use the Windows name. This does not rename the Windows endpoint. Until you choose a setting, one row hides the label and multiple rows show it.
 6. Choose a glyph or press **＋** beside the glyphs to open the native Windows file dialog for PNG, JPEG or WebP. Cancelling keeps your current icon. The plugin stores the resized image without its file path. You can also drop an image on an expanded row or paste copied image pixels with Ctrl+V. If Windows cannot supply the file, open it in an image viewer and copy the image there. For artwork with text, turn off **Show name** to avoid overlapping labels. Uploaded images are resized into a transparent 144 px square. White tint preserves original colors. On and Off each have an icon tint, background (BG), reset and live preview. Leave the Stream Deck key image and title at their defaults for dynamic updates. Settings, including selected IDs, labels and resized artwork, are saved per key in the Stream Deck profile. Treat profile exports as private.
+
+## Windows sound shortcuts
+
+Drag either action from **Audio Device Switcher** onto a separate key. No device list is required and neither shortcut changes your audio defaults.
+
+- **Sound Settings** (mint sliders) opens Settings → System → Sound.
+- **Sound Control Panel** (blue speaker window) opens the classic Sound dialog on Playback.
+
+If the key shows an alert, check that Windows can open the destination with Win+R using `ms-settings:sound` or `control.exe mmsys.cpl,,0` respectively.
 
 ## Switching and status
 
@@ -40,6 +49,7 @@ The lockfile pins the official @elgato/streamdeck SDK 2.1.2 (manifest SDKVersion
 
 Use a test profile and note the original defaults for each role privately. Restore them after testing.
 
+- Press each shortcut and verify the destination, Playback tab and unchanged defaults.
 - Install the package and check an actual keypad, inspector layout, endpoint names, title, color contrast, custom image and persistence across profile switches and app restart.
 - Verify single output, single input, mixed lists, wrapping and paired operation in Windows Sound. Check the untouched direction and the communications role separately.
 - Change defaults outside Stream Deck. Check all visible keys after a refresh. Mute should leave selection unchanged.

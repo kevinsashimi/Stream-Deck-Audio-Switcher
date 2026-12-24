@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { WebSocketServer } from "ws";
-import { mkdtempSync, copyFileSync, writeFileSync, rmSync } from "node:fs";
+import {
+  readFileSync,
+  mkdtempSync,
+  copyFileSync,
+  writeFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
@@ -25,6 +31,10 @@ test(
  require('node:child_process').execFile=(exe,args,options,done)=>{
  if(exe.endsWith("picker.exe"))return done(null,{stdout:require("node:path").resolve("音 楽.png")})
  let current=fs.readFileSync('current','utf8')
+ if(args.length===1){
+ fs.appendFileSync("shortcuts",args[0]+",")
+ return current==="blocked"?done(new Error("blocked")):done(null,{stdout:""})
+ }
  if(args.length){
  if(current==='blocked')return done(new Error('unavailable'))
  fs.writeFileSync('current',args[1])
@@ -87,13 +97,18 @@ test(
       flow: "output",
       icon: id === "a" ? "speaker" : "headphones",
     }));
-    function send(event, context = "first", settings = { rows }) {
+    function send(
+      event,
+      context = "first",
+      settings = { rows },
+      action = manifest.Actions[0].UUID,
+    ) {
       ws.send(
         JSON.stringify({
           event,
           context,
           device: "deck",
-          action: manifest.Actions[0].UUID,
+          action,
           payload:
             event === "sendToPlugin"
               ? settings
@@ -105,8 +120,17 @@ test(
         }),
       );
     }
+    for (const shortcut of manifest.Actions.slice(1)) {
+      send("willAppear", shortcut.Name, {}, shortcut.UUID);
+      send("keyDown", shortcut.Name, {}, shortcut.UUID);
+    }
     send("willAppear");
     const first = (await receive("setImage")).payload.image;
+    assert.equal(
+      readFileSync(join(cwd, "shortcuts"), "utf8"),
+      "settings,panel,",
+    );
+    assert.equal(readFileSync(join(cwd, "current"), "utf8"), "a");
     assert.equal((await receive("setTitle", "first")).payload.title, "a");
     send("willAppear", "second", { rows: [rows[1]] });
     const dim = (await receive("setImage", "second")).payload.image;
@@ -144,6 +168,8 @@ test(
       "Soundbar",
     );
     external("blocked");
+    send("keyDown", "Sound Settings", {}, manifest.Actions[1].UUID);
+    assert.equal((await receive("showAlert")).context, "Sound Settings");
     send("keyDown");
     assert.equal((await receive("showAlert")).context, "first");
   },

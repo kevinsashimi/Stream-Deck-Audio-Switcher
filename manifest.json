@@ -1,7 +1,7 @@
 {
   "Name": "Audio Device Switcher",
   "Author": "kevinsashimi",
-  "Version": "1.0.4.0",
+  "Version": "1.1.0.0",
   "Description": "Select or cycle Windows playback and recording endpoints, with optional microphone pairing.",
   "UUID": "com.kevinsashimi.audio",
   "SDKVersion": 2,
@@ -27,6 +27,26 @@
           "TitleAlignment": "bottom",
           "FontSize": 9
         }
+      ]
+    },
+    {
+      "Name": "Sound Settings",
+      "UUID": "com.kevinsashimi.audio.settings",
+      "Tooltip": "Open System > Sound in Windows Settings.",
+      "Icon": "settings",
+      "Controllers": ["Keypad"],
+      "States": [
+        { "Image": "settings-key", "TitleAlignment": "bottom", "FontSize": 9 }
+      ]
+    },
+    {
+      "Name": "Sound Control Panel",
+      "UUID": "com.kevinsashimi.audio.panel",
+      "Tooltip": "Open the classic Sound dialog on the Playback tab.",
+      "Icon": "panel",
+      "Controllers": ["Keypad"],
+      "States": [
+        { "Image": "panel-key", "TitleAlignment": "bottom", "FontSize": 9 }
       ]
     }
   ]

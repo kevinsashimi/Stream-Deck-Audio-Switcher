@@ -11,6 +11,11 @@ export function audio(
     ).stdout,
 ) {
   return {
+    async open(destination) {
+      if (!["settings", "panel"].includes(destination))
+        throw Error("Unknown sound shortcut");
+      await run([destination]);
+    },
     async list() {
       const data = await run([]);
       return data

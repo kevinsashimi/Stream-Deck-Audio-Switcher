@@ -2,6 +2,7 @@
 #define COBJMACROS
 #define INITGUID
 #include <windows.h>
+#include <shellapi.h>
 #include <mmdeviceapi.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <stdio.h>
@@ -80,6 +81,27 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
 }
 
 int wmain(int argc, wchar_t **argv) {
+    // Launch independently of Core Audio availability, including on PCs with no endpoints.
+    if (argc == 2) {
+        BOOL panel = !wcscmp(argv[1], L"panel");
+        if (!panel && wcscmp(argv[1], L"settings")) return 4;
+        check(CoInitializeEx(NULL, COINIT_APARTMENTTHREADED));
+        WCHAR system[MAX_PATH];
+        UINT len = GetSystemDirectoryW(system, MAX_PATH);
+        if (!len || len >= MAX_PATH) return 5;
+        WCHAR control[MAX_PATH + 16];
+        swprintf(control, ARRAYSIZE(control), L"%ls\\control.exe", system);
+        SHELLEXECUTEINFOW launch = {0};
+        launch.cbSize = sizeof(launch);
+        launch.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+        launch.lpFile = panel ? control : L"ms-settings:sound";
+        launch.lpParameters = panel ? L"mmsys.cpl,,0" : NULL;
+        launch.lpDirectory = system;
+        launch.nShow = SW_SHOWNORMAL;
+        BOOL opened = ShellExecuteExW(&launch);
+        CoUninitialize();
+        return opened ? 0 : 5;
+    }
     _setmode(_fileno(stdout), _O_BINARY);
     check(CoInitializeEx(NULL, COINIT_MULTITHREADED));
     IMMDeviceEnumerator *enumerator;
