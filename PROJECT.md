@@ -19,13 +19,15 @@ Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
 Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. Implementation and tests pushed. No merge, release or deployment.
 
-Version 1.0.3.0 includes one keypad action, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
+Version 1.0.4.0 includes one keypad action, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
 
 ## Decisions
 
 On means the Windows multimedia default, independent of mute. Paired rows require both defaults. Mixed lists advance from the last selected row while it remains active, falling back to the first active row on appearance or deselection. The plugin polls visible keys every 1.5 seconds and serializes presses across keys. Explicitly selected flows set all three Windows roles. Default writes use undocumented IPolicyConfig and paired writes are sequential.
 
 ## Cloud validation
+
+- Version 1.0.4.0 adds a monitor icon. Selection, saved settings, narrow layouts and centering of all five icons passed in cloud tests. Physical key verification remains pending.
 
 - Version 1.0.3.0 replaces the inspector file input with a bundled native Windows picker. Chromium exercised +, cancellation, invalid data, successful retry, paste and drop. The mock SDK host simulated a selected Unicode path and verified image delivery. Windows dialog operation in Stream Deck still needs manual testing.
 

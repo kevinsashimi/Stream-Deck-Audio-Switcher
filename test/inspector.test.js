@@ -76,6 +76,12 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await page.click("#add");
   await page.selectOption("[aria-label=Device]", "a");
   await page.selectOption('[aria-label="Pair microphone"]', "m");
+  await page.click("[title=monitor]");
+  assert.equal((await saved()).rows[0].icon, "monitor");
+  assert.equal(
+    await page.locator("[title=monitor]").getAttribute("aria-pressed"),
+    "true",
+  );
   await page.click("[title=earbuds]");
   assert.equal(
     await page.locator("[title=earbuds]").getAttribute("aria-pressed"),
