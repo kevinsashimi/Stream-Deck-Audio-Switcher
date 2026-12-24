@@ -1,0 +1,21 @@
+{
+  "name": "audio-switcher",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test",
+    "validate": "streamdeck validate --no-update-check dist/com.kevinsashimi.audio.sdPlugin",
+    "pack": "streamdeck pack --no-update-check dist/com.kevinsashimi.audio.sdPlugin --output dist --force"
+  },
+  "devDependencies": {
+    "@elgato/cli": "1.10.8",
+    "@elgato/streamdeck": "2.1.2",
+    "@resvg/resvg-js": "2.6.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0",
+    "prettier": "3.10.3",
+    "ws": "8.23.4"
+  }
+}

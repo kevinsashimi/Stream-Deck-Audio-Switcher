@@ -1,0 +1,276 @@
+import { paths, colors, svg, state, palette } from "./model.js";
+const main = document.querySelector("main"),
+  statusLine = document.querySelector("#status"),
+  add = document.querySelector("#add");
+let rows = [],
+  devices = [],
+  expanded,
+  error = "",
+  save;
+window.connectElgatoStreamDeckSocket = (
+  port,
+  context,
+  event,
+  info,
+  encoded,
+) => {
+  const action = JSON.parse(encoded);
+  rows = action.payload.settings.rows || [];
+  expanded = rows[0]?.uid;
+  const socket = new WebSocket("ws://127.0.0.1:" + port);
+  const send = (data) => socket.send(JSON.stringify({ context, ...data }));
+  save = () =>
+    send({
+      event: "setSettings",
+      payload: { ...action.payload.settings, rows },
+    });
+  socket.onopen = () => {
+    socket.send(JSON.stringify({ event, uuid: context }));
+    send({
+      event: "sendToPlugin",
+      action: action.action,
+      payload: { request: "devices" },
+    });
+    add.disabled = false;
+    draw();
+  };
+  socket.onmessage = ({ data }) => {
+    const msg = JSON.parse(data);
+    if (msg.event !== "sendToPropertyInspector") return;
+    devices = msg.payload.devices;
+    error = msg.payload.error;
+    draw();
+  };
+  socket.onclose = () => {
+    statusLine.textContent = "Disconnected. Reselect this key in Stream Deck.";
+    main.inert = true;
+    add.disabled = true;
+  };
+};
+function change() {
+  save();
+  draw();
+}
+add.onclick = () => {
+  expanded = crypto.randomUUID();
+  rows.push({ uid: expanded, flow: "output", icon: "speaker", ...colors });
+  change();
+  main.lastElementChild.scrollIntoView({ block: "nearest" });
+};
+function options(select, flow, value, name, empty, choose) {
+  select.add(new Option(empty, ""));
+  const matches = devices.filter((d) => d.flow === flow);
+  if (value && !matches.some((d) => d.id === value))
+    select.add(new Option((name || "Device") + " (offline)", value));
+  for (const d of matches) {
+    const duplicate = matches.filter((x) => x.name === d.name).length > 1;
+    const option = new Option(
+      d.name +
+        (duplicate ? " · " + d.id.slice(-7, -1) : "") +
+        (d.active ? " ✓" : ""),
+      d.id,
+    );
+    option.title = d.id;
+    select.add(option);
+  }
+  select.value = value || "";
+  select.onchange = () => {
+    choose(select.value, matches.find((d) => d.id === select.value)?.name);
+    change();
+  };
+}
+function canvas() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 144;
+  return c.getContext("2d");
+}
+async function preview(row, on, img) {
+  if (row.icon !== "custom" || !row.custom) {
+    img.src = "data:image/svg+xml," + encodeURIComponent(svg(row, on));
+    return;
+  }
+  const source = new Image();
+  source.src = row.custom;
+  await source.decode();
+  const ctx = canvas();
+  ctx.drawImage(source, 0, 0);
+  const pixels = ctx.getImageData(0, 0, 144, 144);
+  const [ink, bg] = palette(row, on);
+  const tint = ink
+    .slice(1)
+    .match(/../g)
+    .map((x) => parseInt(x, 16) / 255);
+  for (let i = 0; i < pixels.data.length; i += 4)
+    for (let j = 0; j < 3; j++) pixels.data[i + j] *= tint[j];
+  ctx.putImageData(pixels, 0, 0);
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 144, 144);
+  img.src = ctx.canvas.toDataURL();
+}
+function appearance(article, row) {
+  const tiles = article.querySelector(".tiles");
+  for (const [name, d] of Object.entries(paths)) {
+    const btn = document.createElement("button");
+    btn.title = name;
+    btn.setAttribute("aria-pressed", row.icon === name);
+    btn.innerHTML = `<svg viewBox="0 0 64 64"><path d="${d}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    btn.onclick = () => {
+      row.icon = name;
+      change();
+    };
+    tiles.append(btn);
+  }
+  if (row.custom) {
+    const custom = document.createElement("button");
+    custom.title = "Custom image";
+    custom.setAttribute("aria-pressed", row.icon === "custom");
+    const image = new Image();
+    image.src = row.custom;
+    custom.append(image);
+    custom.onclick = () => {
+      row.icon = "custom";
+      change();
+    };
+    tiles.append(custom);
+  }
+  const file = article.querySelector("[type=file]");
+  const upload = document.createElement("button");
+  upload.title = "Upload PNG, JPEG or WebP";
+  upload.className = "upload";
+  upload.textContent = "＋";
+  upload.onclick = () => file.click();
+  tiles.append(upload);
+  file.onchange = async () => {
+    try {
+      const image = await createImageBitmap(file.files[0]);
+      const ctx = canvas(),
+        scale = 100 / Math.max(image.width, image.height);
+      const w = image.width * scale,
+        h = image.height * scale;
+      ctx.drawImage(image, (144 - w) / 2, (120 - h) / 2, w, h);
+      image.close();
+      row.custom = ctx.canvas.toDataURL();
+      row.icon = "custom";
+      if (row.on === colors.on) row.on = "#ffffff";
+      change();
+    } catch {
+      statusLine.textContent = "Cannot read image. Try a PNG, JPEG or WebP.";
+    }
+  };
+  for (const mode of ["on", "off"]) {
+    const box = document.createElement("div");
+    box.className = "look";
+    box.innerHTML = `<strong>${mode === "on" ? "On" : "Off"}</strong><button title="Reset ${mode} colors">↺</button><img alt="${mode} preview">`;
+    const img = box.querySelector("img");
+    const refresh = () => preview(row, mode === "on", img);
+    const fields = [mode, mode + "Bg"];
+    box.querySelector("button").onclick = () => {
+      for (const field of fields) row[field] = colors[field];
+      change();
+    };
+    for (const field of fields) {
+      const label = document.createElement("label");
+      label.textContent = field === mode ? "Icon" : "BG";
+      const input = document.createElement("input");
+      input.type = "color";
+      input.title = mode + " " + (field === mode ? "icon tint" : "background");
+      input.value = row[field] || colors[field];
+      input.oninput = () => {
+        row[field] = input.value;
+        refresh();
+      };
+      input.onchange = save;
+      label.append(input);
+      box.append(label);
+    }
+    refresh();
+    article.querySelector(".looks").append(box);
+  }
+}
+function draw() {
+  main.replaceChildren();
+  statusLine.classList.toggle("warn", !!error);
+  statusLine.textContent =
+    error ||
+    (!rows.length
+      ? "Add an output or input to start."
+      : !devices.length
+        ? "No active devices. Check Windows Sound."
+        : rows.some((r) => r.id && state(r, devices) === "missing")
+          ? "Reconnect offline devices or choose replacements."
+          : "✓ Windows default · Offline rows are skipped");
+  rows.forEach((row, i) => {
+    const article = document
+      .querySelector("template")
+      .content.firstElementChild.cloneNode(true);
+    main.append(article);
+    const get = (s) => article.querySelector(s);
+    get("b").textContent = i + 1;
+    const device = devices.find((d) => d.id === row.id);
+    get("span").textContent = device?.name || row.name || "Choose device";
+    const current = state(row, devices);
+    get("small").dataset.state = current;
+    get("small").textContent = !row.id
+      ? ""
+      : current === "missing"
+        ? "Offline"
+        : current === "on"
+          ? "Default"
+          : "";
+    get(".summary").onclick = () => {
+      expanded = expanded === row.uid ? null : row.uid;
+      draw();
+    };
+    for (const [selector, delta] of [
+      [".up", -1],
+      [".down", 1],
+    ]) {
+      const button = get(selector);
+      button.disabled = !rows[i + delta];
+      button.onclick = () => {
+        rows.splice(i, 1);
+        rows.splice(i + delta, 0, row);
+        change();
+      };
+    }
+    get(".remove").onclick = () => {
+      rows.splice(i, 1);
+      if (expanded === row.uid)
+        expanded = rows[Math.min(i, rows.length - 1)]?.uid;
+      change();
+    };
+    if (expanded !== row.uid) {
+      get("section").hidden = true;
+      get(".summary").setAttribute("aria-expanded", "false");
+      return;
+    }
+    const [flow, endpoint, mic] = article.querySelectorAll("select");
+    flow.value = row.flow;
+    flow.onchange = () => {
+      Object.assign(row, {
+        flow: flow.value,
+        id: "",
+        name: "",
+        mic: "",
+        micName: "",
+      });
+      if (["microphone", "speaker"].includes(row.icon))
+        row.icon = row.flow === "input" ? "microphone" : "speaker";
+      change();
+    };
+    options(endpoint, row.flow, row.id, row.name, "Choose device", (id, name) =>
+      Object.assign(row, { id, name }),
+    );
+    get(".pair").hidden = row.flow !== "output";
+    options(
+      mic,
+      "input",
+      row.mic,
+      row.micName,
+      "Keep current",
+      (mic, micName) => Object.assign(row, { mic, micName }),
+    );
+    appearance(article, row);
+  });
+}

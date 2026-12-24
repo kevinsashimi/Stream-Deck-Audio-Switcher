@@ -1,0 +1,33 @@
+{
+  "Name": "Audio Device Switcher",
+  "Author": "kevinsashimi",
+  "Version": "1.0.0.0",
+  "Description": "Select or cycle Windows playback and recording endpoints, with optional microphone pairing.",
+  "UUID": "com.kevinsashimi.audio",
+  "SDKVersion": 2,
+  "Software": { "MinimumVersion": "7.1" },
+  "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
+  "Nodejs": { "Version": "24" },
+  "CodePath": "plugin.js",
+  "Icon": "brand",
+  "Category": "Audio Device Switcher",
+  "CategoryIcon": "symbol",
+  "Actions": [
+    {
+      "Name": "Switch device",
+      "UUID": "com.kevinsashimi.audio.switch",
+      "Tooltip": "Select a Windows default or cycle through available devices.",
+      "Icon": "symbol",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "ui/index.html",
+      "States": [
+        {
+          "Image": "brand",
+          "ShowTitle": true,
+          "TitleAlignment": "bottom",
+          "FontSize": 9
+        }
+      ]
+    }
+  ]
+}

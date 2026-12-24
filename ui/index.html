@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Audio Device Switcher</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <strong>Device order</strong
+    ><button id="add" disabled>＋ Add device</button>
+  </header>
+  <p id="status" role="status">Connecting to Stream Deck…</p>
+  <main></main>
+  <template>
+    <article>
+      <div class="bar">
+        <button class="summary" aria-expanded="true">
+          <b></b><span></span><small></small>
+        </button>
+        <button class="up" title="Move up">↑</button>
+        <button class="down" title="Move down">↓</button>
+        <button class="remove" title="Remove device">×</button>
+      </div>
+      <section>
+        <div class="pick">
+          <select aria-label="Direction">
+            <option value="output">Output</option>
+            <option value="input">Input</option></select
+          ><select aria-label="Device"></select>
+        </div>
+        <label class="pair"
+          >Pair mic<select aria-label="Pair microphone"></select
+        ></label>
+        <div class="tiles"></div>
+        <input type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        <div class="looks"></div>
+      </section>
+    </article>
+  </template>
+  <script src="inspector.js"></script>
+</html>
