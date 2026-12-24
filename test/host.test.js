@@ -214,11 +214,27 @@ test(
     assert.equal((await receive("setImage", "toggle")).payload.image, disabled);
     send("willDisappear", "toggle", {}, toggle);
     writeFileSync(disabledFile, "");
-    const wireless = { rows: [{ id: "b", flow: "output" }] };
+    const wireless = {
+      rows: [
+        {
+          id: "b",
+          flow: "output",
+          offline: { icon: "monitor", offBg: "#234567" },
+        },
+      ],
+    };
     send("willAppear", "wireless", wireless, toggle);
     await receive("setImage", "wireless");
     send("keyDown", "wireless", wireless, toggle);
-    await receive("setImage", "wireless");
+    const offlineImage = (await receive("setImage", "wireless")).payload.image;
+    assert.match(
+      Buffer.from(offlineImage.split(",")[1], "base64").toString(),
+      /#234567/,
+    );
+    assert.equal(
+      (await receive("setTitle", "wireless")).payload.title,
+      "Offline",
+    );
     assert.equal(readFileSync(disabledFile, "utf8"), "offline");
     send("keyUp", "wireless", wireless, toggle);
     await new Promise((resolve) => setTimeout(resolve, 150));

@@ -233,9 +233,44 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   const before = await preview.getAttribute("src");
   await slash.uncheck();
   assert.notEqual(await preview.getAttribute("src"), before);
+  await page.click('[aria-label="Disabled"]');
+  await page.click('[title="headphones"]');
+  await page.click('[aria-label="Offline"]');
+  assert.equal(
+    await page.locator('[title="microphone"]').getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.click('[title="earbuds"]');
+  const offline = page.locator('[alt="offline preview"]');
+  const original = await offline.getAttribute("src");
+  await page.locator('[title="offline background"]').evaluate((el) => {
+    el.value = "#345678";
+    el.dispatchEvent(new Event("input"));
+    el.dispatchEvent(new Event("change"));
+  });
+  assert.notEqual(await offline.getAttribute("src"), original);
+  await page.click('[title="Reset offline colors"]');
+  assert.equal(await offline.getAttribute("src"), original);
+  await page.getByLabel("Show Offline text").uncheck();
+  await choose(
+    "data:image/png;base64," +
+      readFileSync(dir + "/brand.png").toString("base64"),
+  );
+  await page.waitForSelector('[title="Custom image"]');
   const toggleSettings = await saved();
+  assert.equal(toggleSettings.rows[0].icon, "microphone");
+  assert.equal(toggleSettings.rows[0].disabled.icon, "headphones");
+  assert.equal(toggleSettings.rows[0].offline.icon, "custom");
+  assert.equal(toggleSettings.rows[0].offline.showStatus, false);
   assert.equal(toggleSettings.rows[0].id, "m");
   await open(toggleSettings, "toggle");
+  await page.click('[aria-label="Offline"]');
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[alt="offline preview"]').naturalWidth === 144,
+  );
+  assert.match(await offline.getAttribute("src"), /^data:image\/png/);
+  assert.equal(await page.getByLabel("Show Offline text").isChecked(), false);
   assert.equal(toggleSettings.rows[0].behavior, undefined);
   assert.equal(await slash.isChecked(), false);
   assert.equal(

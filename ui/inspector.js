@@ -2,6 +2,9 @@ import {
   toggleId,
   holdMs,
   toggleRow,
+  toggleLook,
+  artwork,
+  offlineColors,
   toggleTarget,
   disabledSlash,
   glyph,
@@ -14,6 +17,7 @@ import {
 const main = document.querySelector("main"),
   statusLine = document.querySelector("#status"),
   add = document.querySelector("#add");
+let editing = "on";
 let toggle = false,
   rows = [],
   devices = [],
@@ -30,6 +34,7 @@ window.connectElgatoStreamDeckSocket = (
   encoded,
 ) => {
   const action = JSON.parse(encoded);
+  editing = "on";
   toggle = action.action === toggleId;
   rows = action.payload.settings.rows || [];
   if (toggle) {
@@ -84,7 +89,7 @@ window.connectElgatoStreamDeckSocket = (
       pendingPicker = null;
       draw();
       if (msg.payload.error) statusLine.textContent = msg.payload.error;
-      else if (msg.payload.image && rows.includes(row))
+      else if (msg.payload.image && ownsArtwork(row))
         decodeIcon(msg.payload.image, row);
       return;
     }
@@ -99,6 +104,13 @@ window.connectElgatoStreamDeckSocket = (
     add.disabled = true;
   };
 };
+function ownsArtwork(target) {
+  return rows.some(
+    (r) =>
+      r === target ||
+      (toggle && (r.disabled === target || r.offline === target)),
+  );
+}
 function change() {
   save();
   draw();
@@ -207,9 +219,13 @@ async function decodeIcon(data, row) {
       "Image could not be decoded. Export as PNG, JPEG or WebP and retry.";
     return;
   }
-  if (!rows.includes(row)) return;
+  if (!ownsArtwork(row)) return;
   Object.assign(row, { centered: true, custom, icon: "custom" });
   if (row.on === colors.on) row.on = "#ffffff";
+  if (toggle && row === rows[0].offline && row.off === offlineColors.off)
+    row.off = "#ffffff";
+  if (toggle && row === rows[0].disabled && rows[0].off === colors.off)
+    rows[0].off = "#ffffff";
   try {
     change();
   } catch {
@@ -224,15 +240,67 @@ document.addEventListener("paste", (event) => {
   );
   if (row && image) {
     event.preventDefault();
-    importIcon(image, row);
+    importIcon(image, artwork(row, editing));
   }
 });
-function appearance(article, row) {
+function appearance(article, deviceRow) {
+  const row = artwork(deviceRow, editing);
+  const selectedIcon = row.icon || deviceRow.icon;
+  const looks = article.querySelector(".looks");
+  const previews = new Map();
+  if (toggle) {
+    const tabs = document.createElement("div");
+    tabs.className = "states";
+    const names = { on: "Enabled", off: "Disabled", offline: "Offline" };
+    for (const [mode, name] of Object.entries(names)) {
+      const button = document.createElement("button");
+      button.setAttribute("aria-pressed", editing === mode);
+      button.setAttribute("aria-label", name);
+      button.innerHTML = `<img alt="${mode} preview"><span>${name}</span>`;
+      const img = button.querySelector("img");
+      previews.set(mode, img);
+      button.onclick = () => {
+        editing = mode;
+        draw();
+      };
+      tabs.append(button);
+      preview(toggleLook(deviceRow, mode), mode === "on", img);
+      if (artwork(deviceRow, mode).showStatus) {
+        const caption = document.createElement("small");
+        caption.textContent = name;
+        button.append(caption);
+      }
+    }
+    article.querySelector(".tiles").before(tabs);
+    const status = document.createElement("label");
+    status.innerHTML =
+      '<input type="checkbox">Show ' + names[editing] + " text";
+    status.firstChild.checked = !!row.showStatus;
+    status.firstChild.onchange = () => {
+      row.showStatus = status.firstChild.checked;
+      change();
+    };
+    looks.after(status);
+    if (editing !== "on") {
+      const inherit = document.createElement("button");
+      inherit.className = "inherit";
+      inherit.textContent = row.icon
+        ? "Use Enabled icon"
+        : "Following Enabled icon";
+      inherit.disabled = !row.icon;
+      inherit.onclick = () => {
+        delete row.icon;
+        change();
+      };
+      tabs.after(inherit);
+    }
+  }
+
   const tiles = article.querySelector(".tiles");
   for (const name of Object.keys(paths)) {
     const btn = document.createElement("button");
     btn.title = name;
-    btn.setAttribute("aria-pressed", row.icon === name);
+    btn.setAttribute("aria-pressed", selectedIcon === name);
     btn.innerHTML = `<svg viewBox="0 0 64 64">${glyph(name, "currentColor")}</svg>`;
     btn.onclick = () => {
       row.icon = name;
@@ -268,33 +336,41 @@ function appearance(article, row) {
     const selected = event.dataTransfer.files[0];
     if (selected) importIcon(selected, row);
   };
-  for (const mode of ["on", "off"]) {
+  for (const mode of toggle ? [editing] : ["on", "off"]) {
+    const values = mode === "offline" ? row : deviceRow;
+    const defaults = mode === "offline" ? offlineColors : colors;
+    const prefix = mode === "offline" ? "off" : mode;
     const box = document.createElement("div");
     box.className = "look";
-    box.innerHTML = `<strong>${toggle ? (mode === "on" ? "Enabled" : "Disabled") : mode === "on" ? "On" : "Off"}</strong><button title="Reset ${mode} colors">↺</button><img alt="${mode} preview">`;
-    const img = box.querySelector("img");
-    const refresh = () => preview(row, mode === "on", img);
-    const fields = [mode, mode + "Bg"];
+    box.innerHTML = toggle
+      ? `<button title="Reset ${mode} colors">↺</button>`
+      : `<strong>${mode === "on" ? "On" : "Off"}</strong><button title="Reset ${mode} colors">↺</button><img alt="${mode} preview">`;
+    const img = previews.get(mode) || box.querySelector("img");
+    const refresh = () =>
+      preview(toggle ? toggleLook(deviceRow, mode) : row, mode === "on", img);
+    const fields = [prefix, prefix + "Bg"];
+    if (toggle) box.classList.add("compact");
     box.querySelector("button").onclick = () => {
-      for (const field of fields) row[field] = colors[field];
+      for (const field of fields) values[field] = defaults[field];
       change();
     };
     for (const field of fields) {
       const label = document.createElement("label");
-      label.textContent = field === mode ? "Icon" : "BG";
+      label.textContent = field === prefix ? "Icon" : "BG";
       const input = document.createElement("input");
       input.type = "color";
-      input.title = mode + " " + (field === mode ? "icon tint" : "background");
-      input.value = row[field] || colors[field];
+      input.title =
+        mode + " " + (field === prefix ? "icon tint" : "background");
+      input.value = values[field] || defaults[field];
       input.oninput = () => {
-        row[field] = input.value;
+        values[field] = input.value;
         refresh();
       };
       input.onchange = save;
       label.append(input);
       box.append(label);
     }
-    refresh();
+    if (!toggle) refresh();
     article.querySelector(".looks").append(box);
   }
 }

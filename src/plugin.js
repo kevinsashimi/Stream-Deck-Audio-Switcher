@@ -7,6 +7,8 @@ import {
   holdMs,
   toggleId,
   toggleRow,
+  toggleLook,
+  artwork,
   toggleTarget,
 } from "../ui/model.js";
 import { audio } from "./adapter.js";
@@ -41,21 +43,29 @@ function display(key, devices, error) {
       device = toggleTarget(row, devices);
     const label = error
       ? "Audio error"
-      : !device
-        ? "Offline"
-        : device.status === "Disconnected"
-          ? "Offline"
-          : device.status === "Unknown"
-            ? "Unknown"
-            : "";
+      : device?.status === "Unknown"
+        ? "Unknown"
+        : "";
+    const mode =
+      !device || device.status === "Disconnected"
+        ? "offline"
+        : device.status === "Enabled"
+          ? "on"
+          : "off";
+    const status = mode === "offline" ? "Offline" : device?.status;
+    const settings = artwork(row, mode);
     return {
       row,
-      on: device?.status === "Enabled",
+      mode,
+      on: mode === "on",
       label,
-      title:
-        row.showName && device
-          ? row.alias?.trim() || shortName(device.name)
-          : "",
+      title: label
+        ? ""
+        : settings.showStatus
+          ? status
+          : mode !== "offline" && row.showName && device
+            ? row.alias?.trim() || shortName(device.name)
+            : "",
     };
   }
   const { current, next } = plan(rows, devices, last);
@@ -125,10 +135,21 @@ async function update(pressed) {
     }
     const { action } = key;
     if (!key.animating) {
-      const { row, on, label, title } = display(key, visibleDevices, error);
-      if (key.row !== row || key.label !== label || key.on !== on) {
-        await action.setImage(render(row, on, label));
-        Object.assign(key, { row, label, on });
+      const { row, on, label, title, mode } = display(
+        key,
+        visibleDevices,
+        error,
+      );
+      if (
+        key.row !== row ||
+        key.label !== label ||
+        key.on !== on ||
+        key.mode !== mode
+      ) {
+        await action.setImage(
+          render(mode && !label ? toggleLook(row, mode) : row, on, label),
+        );
+        Object.assign(key, { row, label, on, mode });
       }
       if (key.title !== title) {
         await action.setTitle(title);

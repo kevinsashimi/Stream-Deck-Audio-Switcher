@@ -4,7 +4,7 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **Feature build 1.4.0.0** replaces the Toggle Audio Device mode dropdown with tap and hold gestures on all keys. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
+> **Feature build 1.5.0.0** adds independent Enabled, Disabled and Offline artwork to Toggle Audio Device. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
 
 **[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
@@ -46,7 +46,16 @@ Drag **Toggle Audio Device** onto a key. Choose **Output** or **Input** and sele
 
 **Follow Windows default** remembers which endpoint it disconnected or disabled, including across key reloads. Once that endpoint is active again the key resumes following Windows. Re-enabling a device does not force Windows to make it the default. Use **Switch Audio Device** for that. The two keys can sit side by side.
 
-Customize the **Enabled** and **Disabled** previews independently. The diagonal slash is optional. If Windows cannot report a usable state, the key shows **Unknown** or **Offline**.
+### Change the Offline icon
+
+1. Select your **Toggle Audio Device** key and click the **Offline** preview.
+2. Pick a built-in icon or click **＋** to upload an image. You can also drop or paste an image while Offline is selected.
+3. Adjust **Icon** and **BG** for this state. Use white for the original image colors. The reset arrow restores the state’s default colors.
+4. Uncheck **Show Offline text** for artwork without a caption.
+
+**Disabled** and **Offline** follow the **Enabled** icon until you choose separate artwork. Select **Use Enabled icon** to link them again. Each state keeps its own colors and optional status text. Status text takes priority over the device name. The optional slash applies only to Disabled.
+
+Offline appears when the endpoint is disconnected or missing. The rotating ring takes over during reconnection. If Windows returns an unknown state or an audio error, the key shows that warning.
 
 ### Bluetooth recovery
 

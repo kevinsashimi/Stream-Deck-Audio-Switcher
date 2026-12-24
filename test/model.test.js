@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PNG } from "pngjs";
-import { plan, state, paths, toggleTarget, toggleRow } from "../ui/model.js";
+import {
+  plan,
+  state,
+  paths,
+  toggleLook,
+  toggleTarget,
+  toggleRow,
+} from "../ui/model.js";
 import { audio } from "../src/adapter.js";
 import { render } from "../src/render.js";
 const a = { id: "a", uid: "1", flow: "output" },
@@ -163,4 +170,20 @@ test("disabled slash is optional and limited to disabled custom artwork", () => 
   assert.equal(center(true), row.onBg.slice(1));
   row.slash = false;
   assert.equal(center(false), row.offBg.slice(1));
+});
+
+test("legacy custom artwork follows Enabled while Offline stays independent of the disabled slash", () => {
+  const png = new PNG({ width: 144, height: 144 });
+  png.data.fill(255);
+  const custom =
+    "data:image/png;base64," + PNG.sync.write(png).toString("base64");
+  const row = toggleRow({ icon: "custom", custom, centered: true });
+  const offline = toggleLook(row, "offline");
+  assert.equal(offline.slash, false);
+  assert.equal(offline.custom, custom);
+  assert.match(render(offline, false, ""), /^data:image\/png/);
+  row.offline.icon = "earbuds";
+  assert.equal(toggleLook(row, "off").icon, "custom");
+  assert.equal(toggleLook(row, "offline").icon, "earbuds");
+  assert.equal(toggleLook(row, "on").custom, custom);
 });

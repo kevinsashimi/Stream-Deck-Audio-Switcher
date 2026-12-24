@@ -238,3 +238,54 @@ input::-webkit-color-swatch {
   color: #bfc6cd;
   margin: -2px 0 7px;
 }
+.states {
+  display: flex;
+  gap: 5px;
+  margin: 8px 0;
+}
+.states button {
+  position: relative;
+  flex: 1;
+  height: auto;
+  padding: 5px 1px;
+  font-size: 11px;
+  background: #2c3035;
+}
+.states img {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 6px;
+  margin: 0 auto 4px;
+}
+.states small {
+  position: absolute;
+  top: 47px;
+  left: 0;
+  right: 0;
+  color: white;
+  font: bold 8px Arial;
+  text-shadow: 0 1px 2px black;
+}
+.states button[aria-pressed="true"] {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: #20413c;
+}
+.inherit {
+  width: 100%;
+  height: 22px;
+  font-size: 11px;
+}
+.look.compact {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 6px;
+}
+.compact button {
+  order: 1;
+}
+.compact label {
+  font-size: 12px;
+  gap: 7px;
+}

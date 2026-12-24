@@ -63,6 +63,10 @@ export function plan(rows, devices, last) {
 
 export const toggleId = "com.kevinsashimi.audio.toggle";
 export const holdMs = 750;
+export const offlineColors = { off: "#ffba65", offBg: "#241e19" };
+export function artwork(row, mode) {
+  return mode === "offline" ? row.offline : mode === "off" ? row.disabled : row;
+}
 export function toggleRow(saved) {
   const { behavior, ...row } = saved ?? {};
   return {
@@ -73,6 +77,28 @@ export function toggleRow(saved) {
     slash: true,
     ...colors,
     ...row,
+    disabled: { ...row.disabled },
+    offline: {
+      ...offlineColors,
+      showStatus: true,
+      ...row.offline,
+    },
+  };
+}
+
+// A missing override follows the enabled artwork, including future uploads.
+export function toggleLook(row, mode) {
+  const override = artwork(row, mode);
+  const art = override?.icon ? override : row;
+  return {
+    icon: art.icon,
+    custom: art.custom,
+    centered: art.centered,
+    on: row.on,
+    onBg: row.onBg,
+    off: mode === "offline" ? row.offline.off : row.off,
+    offBg: mode === "offline" ? row.offline.offBg : row.offBg,
+    slash: mode === "off" && row.slash,
   };
 }
 export function toggleTarget(row, devices) {
