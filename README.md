@@ -1,27 +1,27 @@
-![Audio Device Switcher for Windows and Stream Deck. Three keys for switching devices, Sound Settings and the Sound Control Panel.](docs/keys.svg)
+![Audio Device Switcher for Windows and Stream Deck. A device switcher, lavender Sound Settings sliders and a sky-blue Sound Control Panel key.](docs/keys.svg)
 
 # Audio Device Switcher
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **Feature build 1.6.1.0** includes the matching Bluetooth microphone by default on new and existing Toggle Audio Device output keys. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
+> **Feature build 1.6.1.0** gives Sound Settings a lavender background (`#BBA5FF`). Toggle Audio Device includes the matching Bluetooth microphone by default on new and existing output keys. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
 
-**[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
+**[Download the v1.1.0.0 Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
 ## Install on Windows
 
 You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The app provides Node.js and the plugin bundles both Windows helpers. No separate audio utility is required.
 
-1. Sign in to GitHub with access to this private repository. Use the installer link above. If GitHub shows a file page, click **Download raw file**. You can also extract **com.kevinsashimi.audio.streamDeckPlugin** from the **dist** folder in the v1.1.0.0 release ZIP.
-2. Open Stream Deck, double-click the downloaded installer and confirm installation. This build is unsigned. Follow your organization's software policy.
+1. For the lavender key and Toggle Audio Device, use the supplied **v1.6.1.0** installer or [build it from source](#rebuild-and-test). For the older **v1.1.0.0** release, sign in to GitHub with access to this repository and use the download link above.
+2. Open Stream Deck, double-click **com.kevinsashimi.audio.streamDeckPlugin** and confirm installation. This build is unsigned. Follow your organization's software policy.
 3. Find **Audio Device Switcher** in the actions sidebar. Drag an action onto an empty keypad key.
 
 | Action | What happens when you press it |
 | --- | --- |
 | **Switch Audio Device** | Selects one device or cycles through your list. Set up the rows below. |
 | **Toggle Audio Device** | Tap to disable or enable. Hold to disconnect Bluetooth audio. Tap again to reconnect. |
-| **Sound Settings** | Opens **Settings → System → Sound** for volume, input and output. |
-| **Sound Control Panel** | Opens the classic **Sound** dialog on the **Playback** tab. |
+| **Sound Settings** | Press the **lavender sliders** to open **Settings → System → Sound** and adjust volume, input or output. |
+| **Sound Control Panel** | Press the **sky-blue speaker window** to open the classic **Sound → Playback** tab. Right-click the device list and select **Show Disabled Devices** to check a disabled output. |
 
 The two shortcuts work immediately and leave your defaults alone.
 

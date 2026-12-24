@@ -27,7 +27,7 @@ For Switch Audio Device, On means the Windows multimedia default, independent of
 
 ## Cloud validation
 
-- Version 1.6.1.0 on feature/audio-switcher changes Sound Settings to lavender (#BBA5FF). Verified the installer contains dark sliders on a lavender background, a mint toggle and a sky-blue panel. All 27 tests, validation and packaging passed. Hardware and local sync pending.
+- Version 1.6.1.0 on feature/audio-switcher changes Sound Settings to lavender (#BBA5FF). Verified the installer contains dark sliders on a lavender background, a mint toggle and a sky-blue panel. All 27 tests, validation and packaging passed. Verified the README illustrations and shortcut colors against the build. The install guide distinguishes the feature installer from v1.1.0.0. Hardware and local sync pending.
 
 - Version 1.6.0.0 on feature/audio-switcher pairs a Bluetooth output with a unique same-container input by default. Checked the opt-out and mic status in Chromium and tested simulated disable, enable, disconnect, mic-only recovery, reconnect, ambiguous matches and partial failures. Confirm real Windows container reporting and both profile states on hardware. Local synchronization pending.
 
