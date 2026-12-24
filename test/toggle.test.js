@@ -2,9 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { changeEndpoint, reconnectFrame } from "../src/toggle.js";
 
-function scenario(states, behavior = "auto", result = "requested") {
+function scenario(
+  states,
+  behavior = "auto",
+  result = "requested",
+  flow = "input",
+) {
   const events = [];
-  const row = { id: "target", flow: "input", behavior };
+  const row = { id: "target", flow, behavior };
   const adapter = {
     async list() {
       return [
@@ -97,4 +102,45 @@ test("endpoint mode never treats a still-enabled endpoint as success", async () 
   const { press, events } = scenario(["Enabled"], "endpoint");
   await assert.rejects(press(), /Disable not confirmed/);
   assert.deepEqual(events, [["disable", "target"]]);
+});
+
+test("Auto bypasses Bluetooth for a display and waits for slow endpoint changes", async () => {
+  const { press, adapter, events } = scenario(
+    [],
+    "auto",
+    "requested",
+    "output",
+  );
+  const states = [
+    "Enabled",
+    ...Array(10).fill("Enabled"),
+    "Disabled",
+    "Disabled",
+    ...Array(8).fill("Disconnected"),
+    "Enabled",
+  ];
+  adapter.list = async () => [
+    { id: "target", flow: "output", display: true, status: states.shift() },
+  ];
+  await press();
+  await press();
+  assert.deepEqual(events, [
+    ["disable", "target"],
+    ["enable", "target"],
+  ]);
+  assert.equal(states.length, 0);
+});
+
+test("disconnected monitor never triggers a wireless retry or a fallback device write", async () => {
+  const { press, adapter, events } = scenario(
+    [],
+    "auto",
+    "requested",
+    "output",
+  );
+  adapter.list = async () => [
+    { id: "target", flow: "output", display: true, status: "Disconnected" },
+  ];
+  await assert.rejects(press(), /HDMI/);
+  assert.deepEqual(events, []);
 });

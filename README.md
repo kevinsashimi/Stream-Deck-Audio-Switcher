@@ -4,7 +4,7 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **Feature build 1.3.1.0** changes existing Toggle Audio Device keys from mute to disable/enable. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
+> **Feature build 1.3.2.0** changes existing Toggle Audio Device keys from mute to disable/enable. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
 
 **[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
@@ -32,8 +32,10 @@ Drag **Toggle Audio Device** onto a key. Choose **Output** or **Input** and sele
 Choose **On press** in the key inspector.
 
 - **Disconnect Bluetooth audio** sends a [driver disconnect request](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/ksproperty-oneshot-disconnect) for the selected audio profile. It waits for Windows to report the endpoint disconnected. If the driver refuses or the endpoint stays active, the key alerts you. Other profiles can keep the Bluetooth device connected.
-- **Disable endpoint** disables the selected Windows playback or recording endpoint. Verify in Sound Control Panel with **Show Disabled Devices** turned on. Bluetooth can remain connected.
-- **Auto** (default) tries Bluetooth audio disconnect first. If the request is unsupported, it falls back to disabling the endpoint.
+- **Disable endpoint** (default for new keys) disables the selected Windows playback or recording endpoint. Verify in Sound Control Panel with **Show Disabled Devices** turned on. Bluetooth can remain connected.
+- **Auto** uses endpoint disable directly for outputs Windows identifies as displays. For other devices it tries Bluetooth audio disconnect first. If the request is unsupported, it falls back to disabling the endpoint.
+
+**Monitor audio** — Select Output, choose the monitor’s HDMI or DisplayPort audio device directly and set On press to Disable endpoint. Keep the monitor awake. Check the Playback tab in Sound Control Panel with Show Disabled Devices enabled. This only changes audio. The screen stays on. Existing keys retain explicitly saved modes.
 
 | Key state | What a press does |
 | --- | --- |

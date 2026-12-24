@@ -71,6 +71,7 @@ export function toggleRow(row) {
     slash: true,
     ...colors,
     ...row,
+    behavior: row?.behavior ?? "endpoint",
   };
 }
 export function toggleTarget(row, devices) {

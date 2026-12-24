@@ -226,7 +226,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   );
   await page.selectOption("[aria-label=Device]", "m");
   const behavior = page.getByLabel("On press");
-  assert.equal(await behavior.inputValue(), "auto");
+  assert.equal(await behavior.inputValue(), "endpoint");
   await behavior.selectOption("bluetooth");
   const slash = page.getByLabel("Show slash when disabled");
   assert.equal(await slash.isChecked(), true);

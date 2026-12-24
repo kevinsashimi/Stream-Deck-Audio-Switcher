@@ -28,10 +28,18 @@ export async function changeEndpoint(
     (await adapter.list(true)).find((d) => d.id === id && d.flow === row.flow)
       ?.status;
   try {
+    if (device.display && row.behavior === "bluetooth") {
+      throw Error(
+        "Monitor audio uses HDMI or DisplayPort. Choose Disable endpoint.",
+      );
+    }
     if (device.status === "Enabled") {
       if (!row.id) await remember(id);
       if (!current()) return;
-      if (row.behavior !== "endpoint") {
+      if (
+        !device.display &&
+        (row.behavior === "auto" || row.behavior === "bluetooth")
+      ) {
         let result;
         try {
           result = await adapter.change("disconnect", device);
@@ -58,10 +66,10 @@ export async function changeEndpoint(
         if (!current()) return;
       }
       await adapter.change("disable", device);
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i <= 15; i++) {
         const after = await read();
         if (after === "Disabled") return;
-        await wait(200);
+        if (i < 15) await wait(250);
       }
       throw Error(
         "Disable not confirmed. Check the device in Sound Control Panel.",
@@ -69,11 +77,11 @@ export async function changeEndpoint(
     }
     if (device.status === "Disabled") {
       await adapter.change("enable", device);
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i <= 15; i++) {
         const status = await read();
         if (status === "Enabled") return;
-        if (status === "Disconnected") break;
-        await wait(200);
+        if (status === "Disconnected" && !device.display) break;
+        if (i < 15) await wait(250);
       }
       const after = await read();
       if (after === "Enabled") return;
@@ -83,6 +91,10 @@ export async function changeEndpoint(
         );
     }
     if (!current()) return;
+    if (device.display)
+      throw Error(
+        "No monitor audio connection. Wake the display and check HDMI or DisplayPort.",
+      );
     progress();
     // The driver can finish a connection before the helper returns.
     try {

@@ -128,13 +128,15 @@ test("toggle follows only the selected direction and never substitutes a missing
   const calls = [];
   const mock = audio(async (args) => {
     calls.push(args);
-    return "input\t1\tm\tMic\t1\noutput\t0\ta\tDesk\t2\noutput\t0\tb\tWireless\t8\n";
+    return "input\t1\tm\tMic\t1\noutput\t0\ta\tDesk\t2\t1\noutput\t0\tb\tWireless\t8\n";
   });
   const list = await mock.list(true);
   assert.deepEqual(
     list.map((d) => d.status),
     ["Enabled", "Disabled", "Disconnected"],
   );
+  assert.equal(list[1].display, true);
+  assert.equal(list[0].display, false);
   await mock.change("disable", mic);
   await mock.change("enable", a);
   await assert.rejects(mock.change("disable", row));

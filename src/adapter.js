@@ -30,11 +30,12 @@ export function audio(
         .split(/\r?\n/)
         .filter(Boolean)
         .map((line) => {
-          const [flow, selected, id, name, status] = line.split("\t");
+          const [flow, selected, id, name, status, display] = line.split("\t");
           if (!id || !name || !["input", "output"].includes(flow))
             throw Error("Invalid endpoint");
           const device = { flow, id, name, active: selected === "1" };
-          if (allStates)
+          if (allStates) {
+            device.display = display === "1";
             device.status =
               {
                 1: "Enabled",
@@ -42,6 +43,7 @@ export function audio(
                 4: "Disconnected",
                 8: "Disconnected",
               }[status] || "Unknown";
+          }
           return device;
         });
     },

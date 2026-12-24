@@ -96,9 +96,11 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
             if (!wcscmp(requested,id)) found = TRUE;
         } else {
             IPropertyStore *store;
-            PROPVARIANT name = {0};
+            PROPVARIANT name = {0}, form = {0};
             if (SUCCEEDED(IMMDevice_OpenPropertyStore(device,STGM_READ,&store))) {
                 IPropertyStore_GetValue(store,&PKEY_Device_FriendlyName,&name);
+                if (allStates && flow == eRender)
+                    IPropertyStore_GetValue(store,&PKEY_AudioEndpoint_FormFactor,&form);
                 IPropertyStore_Release(store);
             }
             printf("%s\t%d\t", flow == eRender ? "output" : "input", current && !wcscmp(current,id));
@@ -108,10 +110,12 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
             if (allStates) {
                 DWORD state;
                 if (FAILED(IMMDevice_GetState(device,&state))) state = 0;
-                printf("\t%lu", (unsigned long)state);
+                BOOL display = form.vt == VT_UI4 && form.ulVal == DigitalAudioDisplayDevice;
+                printf("\t%lu\t%d", (unsigned long)state, display);
             }
             putchar('\n');
             PropVariantClear(&name);
+            PropVariantClear(&form);
         }
         CoTaskMemFree(id);
         IMMDevice_Release(device);
