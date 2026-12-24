@@ -12,11 +12,27 @@ Switch Windows audio endpoints with one Stream Deck key and show the real defaul
 Use stable endpoint IDs, a Windows audio adapter, testable cycling logic, and an Elgato Stream Deck plugin with a property inspector.
 
 ## Progress
+
+Cloud reference `6b2d7607-5014-83ee-803e-286a21fde0b1`
+
 Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
-Initial brief on main. Target branch feature/audio-switcher. Cloud launch pending. Local mirror is Audio Device Switcher under ChatGPT Workspace.
+
+Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. Implementation and tests pushed. No merge, release or deployment.
+
+Version 1.0.0.0 includes one keypad action, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
 
 ## Decisions
-Windows first. On means selected Windows default, independent of mute. Mixed lists advance from last selected entry when both directions are active.
 
-## Outstanding tasks
-Implement, test, package and document installation. Provide repeatable build and test commands. Verify wraparound, missing devices, external changes, mixed lists, persistence and icon rendering. Validate manifest and package. Report hardware tests separately. Return branch or PR and validation summary.
+On means the Windows multimedia default, independent of mute. Paired rows require both defaults. Mixed lists advance from the last selected row while it remains active, falling back to the first active row on appearance or deselection. The plugin polls visible keys every 1.5 seconds and serializes presses across keys. Explicitly selected flows set all three Windows roles. Default writes use undocumented IPolicyConfig and paired writes are sequential.
+
+## Cloud validation
+
+- Passed npm ci, npm run build, npm test (8 passed, none skipped), npm run validate and npm run pack. Both CLI commands used --no-update-check. All ten installer files passed ZIP integrity checks.
+- Synthetic tests cover direct selection, order, wrapping, unavailable devices, reconnects, mixed defaults, mic pairing, Unicode labels, isolated directions, glyphs and custom PNG tinting. A mock Stream Deck host exercised the bundled SDK, two keys, settings events, rapid presses, external changes and failure alerts.
+- Chromium checked inspector layout at 260, 280, 320 and 360 px with long names, plus settings round trips, upload, color reset, reordering and removal. No real audio defaults changed.
+
+## Handoff
+
+See [README.md](README.md) for installation, repeatable builds, troubleshooting and the Windows checklist. Real Windows endpoint enumeration, default switching, unplug/reconnect, role behavior, actual Stream Deck installation, profile persistence and hardware display remain unverified on Linux.
+
+Local synchronization pending. The Audio Device Switcher mirror under ChatGPT Workspace is separate. Preserve any local edits, fetch origin and check out feature/audio-switcher for Windows acceptance. Keep local device names, IDs, screenshots and settings out of Git.
