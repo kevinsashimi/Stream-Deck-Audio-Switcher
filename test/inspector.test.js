@@ -57,6 +57,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
                   name: "Long device name ".repeat(10),
                   flow: "output",
                   active: true,
+                  bluetoothGroup: "1",
                   status: "Enabled",
                 },
                 {
@@ -64,6 +65,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
                   name: "Mic",
                   flow: "input",
                   active: true,
+                  bluetoothGroup: "1",
                   status: "Disabled",
                 },
               ],
@@ -217,8 +219,16 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await open({}, "toggle");
   assert.equal(await page.locator("#add").isVisible(), false);
   assert.equal(await page.locator(".pair").isVisible(), false);
+  const include = page.getByLabel("Include associated microphone");
+  assert.equal(await include.isChecked(), true);
+  assert.equal(await page.getByText("Mic: Mic · Disabled").count(), 1);
+  await include.uncheck();
+  assert.equal((await saved()).rows[0].includeMic, false);
+  await open(await saved(), "toggle");
+  assert.equal(await include.isChecked(), false);
   assert.match(await page.locator("#status").textContent(), /^Enabled/);
   await page.selectOption("[aria-label=Direction]", "input");
+  assert.equal(await include.count(), 0);
   assert.match(await page.locator("#status").textContent(), /^Disabled/);
   assert.equal(
     await page.locator("[aria-label=Device] option:checked").textContent(),

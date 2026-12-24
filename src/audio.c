@@ -7,6 +7,7 @@
 #include <ks.h>
 #include <devicetopology.h>
 #include <functiondiscoverykeys_devpkey.h>
+#include <cfgmgr32.h>
 #include <stdio.h>
 #include <io.h>
 #include <fcntl.h>
@@ -73,6 +74,45 @@ static HRESULT bluetoothAudio(IMMDeviceEnumerator *enumerator, IMMDevice *endpoi
     return hr;
 }
 
+// Resolve Bluetooth containers once per snapshot. Send only snapshot-local
+// group numbers to the plugin, never Bluetooth addresses or PnP instance IDs.
+static GUID *groups;
+static size_t groupCount;
+static void collectBluetooth(WCHAR *bus) {
+    ULONG count;
+    const ULONG flags = CM_GETIDLIST_FILTER_ENUMERATOR;
+    if (CM_Get_Device_ID_List_SizeW(&count, bus, flags) != CR_SUCCESS || count < 2) return;
+    WCHAR *ids = calloc(count, sizeof(WCHAR));
+    if (!ids) return;
+    if (CM_Get_Device_ID_ListW(bus, ids, count, flags) == CR_SUCCESS) {
+        for (WCHAR *id = ids; *id; id += wcslen(id) + 1) {
+            DEVINST node;
+            DEVPROPTYPE type;
+            GUID container;
+            ULONG size = sizeof(container);
+            if (CM_Locate_DevNodeW(&node, id, CM_LOCATE_DEVNODE_PHANTOM) != CR_SUCCESS ||
+                CM_Get_DevNode_PropertyW(node, (const DEVPROPKEY *)&PKEY_Device_ContainerId,
+                    &type, (BYTE *)&container, &size, 0) != CR_SUCCESS ||
+                type != DEVPROP_TYPE_GUID || size != sizeof(container)) continue;
+            GUID *next = realloc(groups, (groupCount + 1) * sizeof(GUID));
+            if (!next) break;
+            groups = next;
+            groups[groupCount++] = container;
+        }
+    }
+    free(ids);
+}
+
+static unsigned bluetoothGroup(const PROPVARIANT *value) {
+    static const GUID empty = {0};
+    static const GUID computer = {0,0,0,{0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff}};
+    if (value->vt != VT_CLSID || !value->puuid ||
+        IsEqualGUID(value->puuid, &empty) || IsEqualGUID(value->puuid, &computer)) return 0;
+    for (size_t i = 0; i < groupCount; ++i)
+        if (IsEqualGUID(value->puuid, &groups[i])) return (unsigned)i + 1;
+    return 0;
+}
+
 // With a requested ID, preflight its direction and availability before any writes.
 static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR requested, BOOL allStates) {
     IMMDeviceCollection *devices;
@@ -96,9 +136,10 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
             if (!wcscmp(requested,id)) found = TRUE;
         } else {
             IPropertyStore *store;
-            PROPVARIANT name = {0}, form = {0};
+            PROPVARIANT name = {0}, form = {0}, container = {0};
             if (SUCCEEDED(IMMDevice_OpenPropertyStore(device,STGM_READ,&store))) {
                 IPropertyStore_GetValue(store,&PKEY_Device_FriendlyName,&name);
+                if (groupCount) IPropertyStore_GetValue(store,&PKEY_Device_ContainerId,&container);
                 if (allStates && flow == eRender)
                     IPropertyStore_GetValue(store,&PKEY_AudioEndpoint_FormFactor,&form);
                 IPropertyStore_Release(store);
@@ -111,11 +152,12 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
                 DWORD state;
                 if (FAILED(IMMDevice_GetState(device,&state))) state = 0;
                 BOOL display = form.vt == VT_UI4 && form.ulVal == DigitalAudioDisplayDevice;
-                printf("\t%lu\t%d", (unsigned long)state, display);
+                printf("\t%lu\t%d\t%u", (unsigned long)state, display, bluetoothGroup(&container));
             }
             putchar('\n');
             PropVariantClear(&name);
             PropVariantClear(&form);
+            PropVariantClear(&container);
         }
         CoTaskMemFree(id);
         IMMDevice_Release(device);
@@ -167,7 +209,7 @@ int wmain(int argc, wchar_t **argv) {
         } else if (!wcscmp(argv[1], L"disconnect")) {
             if (state != DEVICE_STATE_ACTIVE) return 3;
             HRESULT hr = bluetoothAudio(enumerator, device, TRUE);
-            // Only unsupported filters qualify for automatic endpoint fallback.
+            // Report unsupported filters without changing endpoint visibility.
             if (hr == E_NOINTERFACE || hr == E_NOTIMPL ||
                 hr == HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED) ||
                 hr == HRESULT_FROM_WIN32(ERROR_INVALID_FUNCTION) ||
@@ -195,8 +237,15 @@ int wmain(int argc, wchar_t **argv) {
             for (int role=0;role<3;role++) check(policy->table->set(policy,argv[i+2],role));
         policy->table->base.Release((IUnknown *)policy);
     } else if (argc == 1 || allStates) {
+        if (allStates) {
+            collectBluetooth(L"BTHENUM");
+            collectBluetooth(L"BTHHFENUM");
+            collectBluetooth(L"BTHLEDEVICE");
+            collectBluetooth(L"BTHLE");
+        }
         scan(enumerator,eRender,NULL,allStates);
         scan(enumerator,eCapture,NULL,allStates);
+        free(groups);
     } else return 4;
     IMMDeviceEnumerator_Release(enumerator);
     CoUninitialize();

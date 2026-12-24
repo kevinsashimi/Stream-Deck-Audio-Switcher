@@ -75,6 +75,7 @@ export function toggleRow(saved) {
     icon: "speaker",
     id: "",
     slash: true,
+    includeMic: true,
     ...colors,
     ...row,
     disabled: { ...row.disabled },
@@ -124,4 +125,14 @@ export function disabledSlash(data, ink, bg) {
       if (distance <= 9)
         data.set(distance <= 5 ? line : edge, 4 * (y * 144 + x));
     }
+}
+
+// Group numbers are valid only within the same Windows enumeration.
+export function associatedMic(output, devices) {
+  if (output?.flow !== "output" || output.display || !output.bluetoothGroup)
+    return;
+  const matches = devices.filter(
+    (d) => d.flow === "input" && d.bluetoothGroup === output.bluetoothGroup,
+  );
+  if (matches.length === 1) return matches[0];
 }

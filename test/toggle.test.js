@@ -1,3 +1,5 @@
+import { toggleRow } from "../ui/model.js";
+import { audio } from "../src/adapter.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { changeEndpoint, reconnectFrame } from "../src/toggle.js";
@@ -131,4 +133,90 @@ test("disconnected monitor never triggers a wireless retry or a fallback device 
   ];
   await assert.rejects(press(), /HDMI/);
   assert.deepEqual(events, []);
+});
+
+function headset(group = "1") {
+  const devices = [
+    ["output", "phones", group],
+    ["input", "mic", group],
+    ["input", "other", "2"],
+  ].map(([flow, id, g]) => ({ id, flow, g, status: 1 }));
+  const calls = [];
+  const row = toggleRow({ flow: "output", id: "phones" });
+  const adapter = audio(async ([command, flow, id]) => {
+    if (command === "endpoints")
+      return devices
+        .map((d) => [d.flow, 1, d.id, "Same name", d.status, 0, d.g].join("\t"))
+        .join("\n");
+    calls.push(command + " " + id);
+    devices.find((d) => d.id === id && d.flow === flow).status = {
+      disable: 2,
+      enable: 1,
+      disconnect: 8,
+      reconnect: 1,
+    }[command];
+    return "requested";
+  });
+  const press = (hold = false) =>
+    changeEndpoint(
+      row,
+      adapter,
+      () => assert.fail(),
+      () => calls.push("spinner"),
+      () => true,
+      { hold, wait: async () => {} },
+    );
+  return { devices, calls, press, row, adapter };
+}
+test("Bluetooth pair disables, enables, disconnects and reconnects by container", async () => {
+  const { calls, press, devices } = headset();
+  await press();
+  await press();
+  await press(true);
+  await press();
+  assert.deepEqual(calls, [
+    "disable phones",
+    "disable mic",
+    "enable phones",
+    "enable mic",
+    "disconnect phones",
+    "disconnect mic",
+    "spinner",
+    "reconnect phones",
+    "reconnect mic",
+  ]);
+  assert.equal(devices[2].status, 1);
+});
+test("mic-only Bluetooth connection can be disconnected while playback is offline", async () => {
+  const { devices, press, calls } = headset();
+  devices[0].status = 8;
+  await press(true);
+  assert.deepEqual(calls, ["disconnect mic"]);
+});
+test("unidentified, ambiguous, unrelated and opted-out mics remain untouched", async () => {
+  for (const scenario of [
+    "none",
+    "duplicate",
+    "unrelated",
+    "optOut",
+    "input",
+  ]) {
+    const { devices, row, press, calls } = headset(
+      scenario === "none" ? "0" : "1",
+    );
+    if (scenario === "duplicate") devices[2].g = "1";
+    if (scenario === "unrelated") devices[1].g = "3";
+    if (scenario === "optOut") row.includeMic = false;
+    if (scenario === "input") Object.assign(row, { flow: "input", id: "mic" });
+    await press();
+    assert.deepEqual(calls, ["disable " + row.id]);
+  }
+});
+test("a rejected mic disconnect is checked and reported without endpoint fallback", async () => {
+  const { adapter, press, calls } = headset();
+  const change = adapter.change;
+  adapter.change = async (command, d) =>
+    d.flow === "input" ? "unsupported" : change(command, d);
+  await assert.rejects(press(true), /incomplete/);
+  assert.deepEqual(calls, ["disconnect phones"]);
 });

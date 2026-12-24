@@ -6,6 +6,7 @@ import {
   artwork,
   offlineColors,
   toggleTarget,
+  associatedMic,
   disabledSlash,
   glyph,
   paths,
@@ -444,6 +445,25 @@ function draw() {
         ? "Tap to disable or enable monitor audio. Keep the display awake."
         : `Tap to disable or enable. Hold ${holdMs} ms to disconnect Bluetooth audio. Tap again to reconnect.`;
       get(".pick").after(hint);
+      if (row.flow === "output" && !target?.display) {
+        const mic = associatedMic(target, devices);
+        const include = document.createElement("label");
+        include.className = "caption";
+        include.innerHTML =
+          '<input type="checkbox">Include associated microphone';
+        include.firstChild.checked = row.includeMic;
+        include.firstChild.onchange = () => {
+          row.includeMic = include.firstChild.checked;
+          change();
+        };
+        const details = document.createElement("p");
+        details.textContent = !row.includeMic
+          ? "Playback only."
+          : mic
+            ? "Mic: " + mic.name + " · " + mic.status
+            : "No unique Bluetooth mic found. Playback only.";
+        hint.after(include, details);
+      }
       const slash = document.createElement("label");
       slash.className = "caption";
       slash.innerHTML = '<input type="checkbox">Show slash when disabled';
@@ -488,7 +508,7 @@ function draw() {
       "Keep current",
       (mic, micName) => Object.assign(row, { mic, micName }),
     );
-    const show = get('[type="checkbox"]'),
+    const show = get('div.caption [type="checkbox"]'),
       alias = get('[type="text"]');
     show.checked = row.showName ?? rows.length > 1;
     alias.value = row.alias || "";

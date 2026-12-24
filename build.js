@@ -59,7 +59,7 @@ for (const [id, [bg, shapes]] of Object.entries(shortcuts)) {
 const localZig =
   ".tools/ziglang/zig" + (process.platform === "win32" ? ".exe" : "");
 for (const [name, flags] of [
-  ["audio", ["-lole32", "-lshell32"]],
+  ["audio", ["-lole32", "-lshell32", "-lcfgmgr32"]],
   ["picker", ["-Wl,--subsystem,windows", "-lcomdlg32"]],
 ]) {
   execFileSync(

@@ -4,7 +4,7 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **Feature build 1.5.0.0** adds independent Enabled, Disabled and Offline artwork to Toggle Audio Device. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
+> **Feature build 1.6.0.0** includes the matching Bluetooth microphone by default on new and existing Toggle Audio Device output keys. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
 
 **[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
@@ -33,6 +33,14 @@ Drag **Toggle Audio Device** onto a key. Choose **Output** or **Input** and sele
 - **Hold for 750 ms** to [disconnect Bluetooth audio](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/ksproperty-oneshot-disconnect). Release the key once the disconnect starts. If the driver refuses or Windows cannot confirm the disconnect, the key alerts you without disabling the endpoint. Other Bluetooth profiles may stay connected.
 - **Tap again** while disconnected to try reconnecting the same device. Watch for the rotating ring.
 
+### Bluetooth headsets
+
+Choose the headset’s **Output** and check the mic name under **Include associated microphone**. This option starts checked, including on existing keys. A tap disables or enables both endpoints. **Enabling can turn on a previously disabled microphone.** Uncheck this option for playback-only control. Input keys still control only the selected input.
+
+If Windows shows **Connected mic**, hold the key for 750 ms. The plugin requests a disconnect for each connected audio endpoint, including a mic still connected after playback went offline. Tap again to reconnect. The key artwork follows playback. The inspector shows the mic’s own status. If only one request succeeds, check both endpoints in Windows Sound.
+
+The plugin matches one recording endpoint in the same Windows Bluetooth device container as the output. If Windows exposes no unique match, the key controls playback alone. Device names are never used to guess. Disabling audio can leave Bluetooth connected, and other Bluetooth services can remain connected after both audio profiles disconnect.
+
 **Monitor audio** — Choose the monitor’s HDMI or DisplayPort output directly. Keep the display awake and tap the key. To verify, open Sound Control Panel → Playback and turn on **Show Disabled Devices**. The screen stays on.
 
 | Key state | What a tap does |
@@ -42,7 +50,7 @@ Drag **Toggle Audio Device** onto a key. Choose **Output** or **Input** and sele
 | Offline | Requests a reconnect if Windows can still find the endpoint. Wired devices need to be plugged back in. |
 | Reconnecting | A rotating ring shows that the plugin is waiting for Windows. Additional presses are ignored. |
 
-**Upgrading from 1.2** — Existing keys keep their device and artwork. Tapping disables or enables the endpoint. Disabling a microphone may switch recording to another microphone. Do not use this as a privacy mute. The other direction, Bluetooth radio, pairing and Device Manager hardware are left alone.
+**Upgrading from 1.2** — Existing keys keep their device and artwork. Tapping disables or enables the endpoint. Disabling a microphone may switch recording to another microphone. Do not use this as a privacy mute. The Bluetooth radio, pairing and Device Manager hardware are left alone.
 
 **Follow Windows default** remembers which endpoint it disconnected or disabled, including across key reloads. Once that endpoint is active again the key resumes following Windows. Re-enabling a device does not force Windows to make it the default. Use **Switch Audio Device** for that. The two keys can sit side by side.
 
@@ -138,6 +146,7 @@ The lockfile pins the official @elgato/streamdeck SDK 2.1.2 (manifest SDKVersion
 
 Use a test profile and note the original defaults for each role privately. Restore them after testing.
 
+- With a Bluetooth headset, verify the displayed mic, both Playback and Recording tabs after each tap, a mic-only connection after playback disconnects, and reconnect. Repeat with the option unchecked and confirm unrelated mics stay unchanged.
 - Check fixed and follow-default disable/enable on both directions. Verify fallback routing, key reload, external state changes, a 750 ms Bluetooth hold, release without reconnecting, then a tap to reconnect and a timeout with the device powered off. Restore enabled states and defaults.
 - Press each shortcut and verify the destination, Playback tab and unchanged defaults.
 - Install the package and check an actual keypad, inspector layout, endpoint names, title, color contrast, custom image and persistence across profile switches and app restart.

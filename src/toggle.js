@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { toggleTarget } from "../ui/model.js";
+import { toggleTarget, associatedMic } from "../ui/model.js";
 
 const operations = new Set();
 export const reconnectHelp =
@@ -15,19 +15,39 @@ export async function changeEndpoint(
   current,
   { wait = delay, hold = false } = {},
 ) {
-  const device = toggleTarget(row, await adapter.list(true));
+  const devices = await adapter.list(true);
+  const device = toggleTarget(row, devices);
   if (!current()) return;
   if (!device || device.status === "Unknown")
     throw Error(
       "Device unavailable. Reconnect it or select a device in the inspector.",
     );
   const { id } = device;
-  if (operations.has(id)) return;
+  const mic = row.includeMic !== false && associatedMic(device, devices);
+  if (operations.has(id) || (mic && operations.has(mic.id))) return;
+  if (mic) operations.add(mic.id);
   operations.add(id);
   const read = async () =>
     (await adapter.list(true)).find((d) => d.id === id && d.flow === row.flow)
       ?.status;
   try {
+    if (mic) {
+      if (mic.status === "Unknown")
+        throw Error(
+          "Check the microphone in Sound Control Panel or turn off Include associated microphone.",
+        );
+      if (!row.id) await remember(id);
+      if (current())
+        await changeHeadset(
+          [device, mic],
+          adapter,
+          hold,
+          progress,
+          current,
+          wait,
+        );
+      return;
+    }
     if (hold && (device.display || device.status !== "Enabled")) {
       throw Error(
         "Hold requires connected Bluetooth audio. Tap to toggle or reconnect.",
@@ -105,7 +125,80 @@ export async function changeEndpoint(
     throw Error(reconnectHelp);
   } finally {
     operations.delete(id);
+    if (mic) operations.delete(mic.id);
   }
+}
+
+// Issue both profile requests before waiting. Drivers may couple the profiles
+// or reject the second request because the first already affected both.
+async function changeHeadset(pair, adapter, hold, progress, current, wait) {
+  const active = (d) => d.status === "Enabled";
+  const disabled = (d) => d.status === "Disabled";
+  const offline = (d) => d.status === "Disconnected";
+  const read = async () => {
+    const snapshot = await adapter.list(true);
+    return pair.map(
+      (original) =>
+        snapshot.find(
+          (d) => d.id === original.id && d.flow === original.flow,
+        ) ?? { ...original, status: "Unknown" },
+    );
+  };
+  const request = async (command, targets) => {
+    // Verify the resulting Windows states even when an individual call fails.
+    await Promise.allSettled(
+      targets.map(async (d) => adapter.change(command, d)),
+    );
+  };
+  const verify = async (done, tries, interval) => {
+    for (let i = 0; i <= tries && current(); i++) {
+      const states = await read();
+      if (done(states)) return states;
+      if (i < tries) await wait(interval);
+    }
+    if (current())
+      throw Error(
+        "Headset change incomplete. Check both playback and microphone in Windows Sound and Bluetooth settings.",
+      );
+  };
+  if (hold) {
+    const connected = pair.filter(active);
+    if (!connected.length)
+      throw Error("No connected Bluetooth profile. Tap to reconnect.");
+    await request("disconnect", connected);
+    await verify(
+      (states) =>
+        states.every((d, i) => (disabled(pair[i]) ? disabled(d) : offline(d))),
+      20,
+      300,
+    );
+    return;
+  }
+  if (active(pair[0])) {
+    await request("disable", pair.filter(active));
+    await verify(
+      (states) =>
+        states.every((d, i) =>
+          offline(pair[i]) ? offline(d) || disabled(d) : disabled(d),
+        ),
+      15,
+      250,
+    );
+    return;
+  }
+  let states = pair;
+  if (pair.some(disabled)) {
+    await request("enable", pair.filter(disabled));
+    states = await verify(
+      (list) => list.every((d) => active(d) || offline(d)),
+      15,
+      250,
+    );
+  }
+  if (!current() || !states || states.every(active)) return;
+  progress();
+  await request("reconnect", states.filter(offline));
+  await verify((list) => list.every(active), 20, 600);
 }
 
 export function reconnectFrame(index) {

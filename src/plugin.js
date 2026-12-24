@@ -261,7 +261,9 @@ class Toggle extends Switcher {
     super.onDidReceiveSettings(event);
     if (
       key?.press &&
-      (previous.flow !== key.rows[0].flow || previous.id !== key.rows[0].id)
+      (previous.flow !== key.rows[0].flow ||
+        previous.id !== key.rows[0].id ||
+        previous.includeMic !== key.rows[0].includeMic)
     ) {
       clearTimeout(key.press.timer);
       delete key.press;
@@ -282,7 +284,8 @@ class Toggle extends Switcher {
     const current = () =>
       keys.get(action.id) === key &&
       key.rows[0].flow === row.flow &&
-      key.rows[0].id === row.id;
+      key.rows[0].id === row.id &&
+      key.rows[0].includeMic === row.includeMic;
     let timer;
     const animate = () => {
       key.animating = true;

@@ -30,11 +30,13 @@ export function audio(
         .split(/\r?\n/)
         .filter(Boolean)
         .map((line) => {
-          const [flow, selected, id, name, status, display] = line.split("\t");
+          const [flow, selected, id, name, status, display, group] =
+            line.split("\t");
           if (!id || !name || !["input", "output"].includes(flow))
             throw Error("Invalid endpoint");
           const device = { flow, id, name, active: selected === "1" };
           if (allStates) {
+            if (/^[1-9]\d*$/.test(group)) device.bluetoothGroup = group;
             device.display = display === "1";
             device.status =
               {
