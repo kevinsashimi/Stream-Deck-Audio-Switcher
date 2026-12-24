@@ -73,14 +73,15 @@ export function toggleRow(row) {
     ...row,
   };
 }
-export function muteTarget(row, devices) {
+export function toggleTarget(row, devices) {
+  const id = row.id || row.restoreId;
   return devices.find(
-    (d) => d.flow === row.flow && (row.id ? d.id === row.id : d.active),
+    (d) => d.flow === row.flow && (id ? d.id === id : d.active),
   );
 }
 
 // Same diagonal and contrasting outline for custom PNGs and their live previews.
-export function muteSlash(data, ink, bg) {
+export function disabledSlash(data, ink, bg) {
   const rgb = (color) =>
     color
       .slice(1)

@@ -31,13 +31,18 @@ test(
  require('node:child_process').execFile=(exe,args,options,done)=>{
  if(exe.endsWith("picker.exe"))return done(null,{stdout:require("node:path").resolve("音 楽.png")})
  let current=fs.readFileSync('current','utf8')
- if(args[0]==="volumes"){
- const muted=fs.readFileSync("muted","utf8")
- return done(null,{stdout:["a","b"].map(id=>["output",Number(id===current),id,id,Number(id===muted)].join("\\t")).join("\\n")})
+ if(args[0]==="endpoints"){
+ const disabled=fs.readFileSync("disabled","utf8")
+ return done(null,{stdout:["a","b"].map(id=>["output",Number(id===current),id,id,disabled===id?2:disabled==="offline"&&id==="b"?8:1].join("\\t")).join("\\n")})
  }
- if(args[0]==="toggle"){
- const id=args[2]||current
- fs.writeFileSync("muted",fs.readFileSync("muted","utf8")===id?"":id)
+ if(args[0]==="reconnect"){
+ fs.appendFileSync("attempts", args[2])
+ setTimeout(()=>fs.writeFileSync("disabled",""),310)
+ return done(null,{stdout:""})
+ }
+ if(args[0]==="disable"||args[0]==="enable"){
+ fs.writeFileSync("disabled",args[0]==="disable"?args[2]:"")
+ if(current===args[2]&&args[0]==="disable")fs.writeFileSync("current","b")
  return done(null,{stdout:""})
  }
  if(args.length===1){
@@ -91,7 +96,7 @@ test(
     const [ws] = await once(server, "connection", {
       signal: AbortSignal.timeout(4000),
     });
-    const messages = on(ws, "message", { signal: AbortSignal.timeout(6500) });
+    const messages = on(ws, "message", { signal: AbortSignal.timeout(9500) });
     async function receive(event, context) {
       while (true) {
         const msg = JSON.parse((await messages.next()).value[0]);
@@ -179,30 +184,44 @@ test(
     const toggle = manifest.Actions.find(
       (a) => a.Name === "Toggle Audio Device",
     ).UUID;
-    const muteFile = join(cwd, "muted");
-    writeFileSync(muteFile, "");
-    send("willAppear", "mute", {}, toggle);
-    const unmuted = (await receive("setImage", "mute")).payload.image;
-    send("keyDown", "mute", {}, toggle);
-    const muted = (await receive("setImage", "mute")).payload.image;
-    assert.notEqual(unmuted, muted);
-    assert.equal(readFileSync(muteFile, "utf8"), "a");
-    send("keyDown", "mute", {}, toggle);
-    assert.equal((await receive("setImage", "mute")).payload.image, unmuted);
-    writeFileSync(muteFile, "a");
-    assert.equal((await receive("setImage", "mute")).payload.image, muted);
-    send(
-      "didReceiveSettings",
-      "mute",
-      { rows: [{ id: "b", flow: "output" }] },
-      toggle,
+    const disabledFile = join(cwd, "disabled");
+    writeFileSync(disabledFile, "");
+    send("willAppear", "toggle", {}, toggle);
+    const enabled = (await receive("setImage", "toggle")).payload.image;
+    send("keyDown", "toggle", {}, toggle);
+    const restored = (await receive("setSettings", "toggle")).payload;
+    assert.equal(restored.rows[0].restoreId, "a");
+    const disabled = (await receive("setImage", "toggle")).payload.image;
+    assert.notEqual(enabled, disabled);
+    assert.equal(readFileSync(disabledFile, "utf8"), "a");
+    assert.equal(readFileSync(join(cwd, "current"), "utf8"), "b");
+    send("willDisappear", "toggle", {}, toggle);
+    send("willAppear", "toggle", restored, toggle);
+    assert.equal((await receive("setImage", "toggle")).payload.image, disabled);
+    send("keyDown", "toggle", restored, toggle);
+    assert.equal((await receive("setImage", "toggle")).payload.image, enabled);
+    assert.equal(readFileSync(disabledFile, "utf8"), "");
+    writeFileSync(disabledFile, "b");
+    assert.equal((await receive("setImage", "toggle")).payload.image, disabled);
+    send("willDisappear", "toggle", {}, toggle);
+    writeFileSync(disabledFile, "offline");
+    const wireless = { rows: [{ id: "b", flow: "output" }] };
+    send("willAppear", "wireless", wireless, toggle);
+    await receive("setImage", "wireless");
+    send("keyDown", "wireless", wireless, toggle);
+    send("keyDown", "wireless", wireless, toggle);
+    const frame = (await receive("setImage", "wireless")).payload.image;
+    assert.match(
+      Buffer.from(frame.split(",")[1], "base64").toString(),
+      /Reconnecting/,
     );
-    assert.equal((await receive("setImage", "mute")).payload.image, unmuted);
-    send("keyDown", "mute", {}, toggle);
-    assert.equal((await receive("setImage", "mute")).payload.image, muted);
-    assert.equal(readFileSync(muteFile, "utf8"), "b");
-    assert.equal(readFileSync(join(cwd, "current"), "utf8"), "a");
-    send("willDisappear", "mute", {}, toggle);
+    assert.notEqual(
+      (await receive("setImage", "wireless")).payload.image,
+      frame,
+    );
+    while ((await receive("setImage", "wireless")).payload.image !== enabled) {}
+    assert.equal(readFileSync(join(cwd, "attempts"), "utf8"), "b");
+    send("willDisappear", "wireless", {}, toggle);
     external("blocked");
     send("keyDown", "Sound Settings", {}, manifest.Actions[2].UUID);
     assert.equal((await receive("showAlert")).context, "Sound Settings");

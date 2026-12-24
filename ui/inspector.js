@@ -1,8 +1,8 @@
 import {
   toggleId,
   toggleRow,
-  muteTarget,
-  muteSlash,
+  toggleTarget,
+  disabledSlash,
   glyph,
   paths,
   colors,
@@ -88,6 +88,7 @@ window.connectElgatoStreamDeckSocket = (
       return;
     }
     devices = msg.payload.devices;
+    if (toggle && !rows[0].id) rows[0].restoreId = msg.payload.restoreId || "";
     error = msg.payload.error;
     draw();
   };
@@ -117,7 +118,8 @@ function options(select, flow, value, name, empty, choose) {
     const option = new Option(
       d.name +
         (duplicate ? " · " + d.id.slice(-7, -1) : "") +
-        (d.active ? " ✓" : ""),
+        (d.active ? " ✓" : "") +
+        (d.status && d.status !== "Enabled" ? " · " + d.status : ""),
       d.id,
     );
     option.title = d.id;
@@ -158,7 +160,7 @@ async function preview(row, on, img) {
   ctx.fillRect(0, 0, 144, 144);
   if (!on && row.slash) {
     const composite = ctx.getImageData(0, 0, 144, 144);
-    muteSlash(composite.data, ink, bg);
+    disabledSlash(composite.data, ink, bg);
     ctx.putImageData(composite, 0, 0);
   }
   img.src = ctx.canvas.toDataURL();
@@ -268,7 +270,7 @@ function appearance(article, row) {
   for (const mode of ["on", "off"]) {
     const box = document.createElement("div");
     box.className = "look";
-    box.innerHTML = `<strong>${toggle ? (mode === "on" ? "Unmuted" : "Muted") : mode === "on" ? "On" : "Off"}</strong><button title="Reset ${mode} colors">↺</button><img alt="${mode} preview">`;
+    box.innerHTML = `<strong>${toggle ? (mode === "on" ? "Enabled" : "Disabled") : mode === "on" ? "On" : "Off"}</strong><button title="Reset ${mode} colors">↺</button><img alt="${mode} preview">`;
     const img = box.querySelector("img");
     const refresh = () => preview(row, mode === "on", img);
     const fields = [mode, mode + "Bg"];
@@ -354,17 +356,19 @@ function draw() {
     }
     if (toggle) {
       get(".bar").hidden = true;
-      const target = muteTarget(row, devices);
+      const target = toggleTarget(row, devices);
       statusLine.textContent =
         error ||
         (!target
           ? "Offline · Reconnect or choose another device."
-          : target.muted == null
-            ? "Mute status unavailable. Check Windows Sound."
-            : (target.muted ? "Muted" : "Unmuted") + " · " + target.name);
+          : target.status + " · " + target.name);
+      const hint = document.createElement("p");
+      hint.textContent =
+        "Disabling a device can change the Windows default. Press again to enable it.";
+      get("section").append(hint);
       const slash = document.createElement("label");
       slash.className = "caption";
-      slash.innerHTML = '<input type="checkbox">Show slash when muted';
+      slash.innerHTML = '<input type="checkbox">Show slash when disabled';
       slash.firstChild.checked = row.slash;
       slash.firstChild.onchange = () => {
         row.slash = slash.firstChild.checked;
@@ -377,6 +381,7 @@ function draw() {
     flow.onchange = () => {
       Object.assign(row, {
         flow: flow.value,
+        restoreId: "",
         id: "",
         name: "",
         mic: "",
@@ -392,7 +397,7 @@ function draw() {
       row.id,
       row.name,
       toggle ? "Follow Windows default" : "Choose device",
-      (id, name) => Object.assign(row, { id, name }),
+      (id, name) => Object.assign(row, { id, name, restoreId: "" }),
     );
     get(".pair").hidden = toggle || row.flow !== "output";
     options(

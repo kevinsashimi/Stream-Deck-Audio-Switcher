@@ -38,7 +38,7 @@ for (const width of [256, 512])
 const shortcuts = {
   toggle: [
     "#6ee7c2",
-    '<path d="M7 24H17L30 13V31M30 43V51L22 44M14 40H7V24 M43 24Q52 36 41 42 M50 17Q65 34 49 50 M8 56L56 8"/>',
+    '<path d="M32 6V31M20 13A24 24 0 1 0 44 13"/>',
   ],
   settings: [
     "#6ee7c2",

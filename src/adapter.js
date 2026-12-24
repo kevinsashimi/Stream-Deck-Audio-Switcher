@@ -16,21 +16,29 @@ export function audio(
         throw Error("Unknown sound shortcut");
       await run([destination]);
     },
-    async toggle(row) {
-      await run(["toggle", row.flow, row.id || ""]);
+    async change(command, device) {
+      if (!device.id || !["disable", "enable", "reconnect"].includes(command))
+        throw Error("Invalid endpoint command");
+      await run([command, device.flow, device.id]);
     },
-    async list(readMute = false) {
-      const data = await run(readMute ? ["volumes"] : []);
+    async list(allStates = false) {
+      const data = await run(allStates ? ["endpoints"] : []);
       return data
         .split(/\r?\n/)
         .filter(Boolean)
         .map((line) => {
-          const [flow, selected, id, name, mute] = line.split("\t");
+          const [flow, selected, id, name, status] = line.split("\t");
           if (!id || !name || !["input", "output"].includes(flow))
             throw Error("Invalid endpoint");
           const device = { flow, id, name, active: selected === "1" };
-          if (readMute)
-            device.muted = mute === "1" ? true : mute === "0" ? false : null;
+          if (allStates)
+            device.status =
+              {
+                1: "Enabled",
+                2: "Disabled",
+                4: "Disconnected",
+                8: "Disconnected",
+              }[status] || "Unknown";
           return device;
         });
     },

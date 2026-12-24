@@ -1,7 +1,7 @@
 {
   "Name": "Audio Device Switcher",
   "Author": "kevinsashimi",
-  "Version": "1.2.0.0",
+  "Version": "1.3.0.0",
   "Description": "Select or cycle Windows playback and recording endpoints, with optional microphone pairing.",
   "UUID": "com.kevinsashimi.audio",
   "SDKVersion": 2,
@@ -32,7 +32,7 @@
     {
       "Name": "Toggle Audio Device",
       "UUID": "com.kevinsashimi.audio.toggle",
-      "Tooltip": "Mute or unmute an input or output without changing Windows defaults.",
+      "Tooltip": "Disable or enable a Windows audio endpoint. Retry a disconnected Bluetooth device.",
       "Icon": "toggle",
       "Controllers": ["Keypad"],
       "PropertyInspectorPath": "ui/index.html",

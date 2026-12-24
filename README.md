@@ -4,7 +4,7 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **Feature build 1.2.0.0** adds Toggle Audio Device. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
+> **Feature build 1.3.0.0** changes existing Toggle Audio Device keys from mute to disable/enable. Review their targets before pressing them. Use the supplied feature installer or [build from source](#rebuild-and-test). The published 1.1.0.0 installer below predates this action.
 
 **[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
@@ -19,19 +19,34 @@ You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The a
 | Action | What happens when you press it |
 | --- | --- |
 | **Switch Audio Device** | Selects one device or cycles through your list. Set up the rows below. |
-| **Toggle Audio Device** | Mutes or unmutes one playback or recording device without changing defaults. |
+| **Toggle Audio Device** | Disables or enables an endpoint and attempts Bluetooth reconnection when disconnected. |
 | **Sound Settings** | Opens **Settings → System → Sound** for volume, input and output. |
 | **Sound Control Panel** | Opens the classic **Sound** dialog on the **Playback** tab. |
 
 The two shortcuts work immediately and leave your defaults alone.
 
-## Add a mute key
+## Disable and re-enable an audio device
 
-Drag **Toggle Audio Device** onto its own key. It starts on **Output → Follow Windows default**. Choose **Input** to control a microphone, or pick a specific device to keep controlling it even when another device becomes the default. A disconnected fixed device shows **Offline** and never falls back to another device.
+Drag **Toggle Audio Device** onto a key. Choose **Output** or **Input** and select the device. For wireless headphones, choose their specific output so the key can find them even when they are offline.
 
-Press once to invert the current Windows endpoint mute state. The key uses **Unmuted** colors when live and **Muted** colors when muted. Customize both previews and optionally turn off **Show slash when muted**. A custom label stays visible in either state. Changes made in Windows appear on the next refresh.
+| Key state | What a press does |
+| --- | --- |
+| Enabled | Disables that Windows audio endpoint system-wide. Windows may route sound or recording to another device. |
+| Disabled | Enables the same endpoint. If it stays disconnected, the plugin asks the audio driver to reconnect. |
+| Offline | Requests a reconnect if Windows can still find the endpoint. Wired devices need to be plugged back in. |
+| Reconnecting | A rotating ring shows that the plugin is waiting for Windows. Additional presses are ignored. |
 
-**Microphone privacy** — A press on a muted microphone unmutes it system-wide. The key reports Windows endpoint mute. App-specific mute, physical switches and other microphones may have independent states. **Unknown** means Windows could not report mute status.
+**Upgrading from 1.2** — Existing toggle keys keep their settings, but the button now disables the endpoint instead of muting it. Disabling a microphone may switch recording to another microphone. Do not use this as a privacy mute. The other direction, Bluetooth radio, pairing and Device Manager hardware are left alone.
+
+**Follow Windows default** remembers which endpoint it disabled, including across key reloads. Once that endpoint is active again the key resumes following Windows. Re-enabling a device does not force Windows to make it the default. Use **Switch Audio Device** for that. The two keys can sit side by side.
+
+Customize the **Enabled** and **Disabled** previews independently. The diagonal slash is optional. If Windows cannot report a usable state, the key shows **Unknown** or **Offline**.
+
+### Bluetooth recovery
+
+The device must already be paired. The plugin uses the [Windows Bluetooth audio reconnect request](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/ksproperty-oneshot-reconnect) on the selected endpoint’s audio filter. It checks for an active endpoint for about 12 seconds after the request. Some drivers do not support this operation or remove the endpoint entirely when disconnected. Power on the device, check Bluetooth in Windows, then retry. If necessary connect manually in Windows Bluetooth settings.
+
+To recover a disabled device manually, open **Sound Control Panel**, choose **Playback** or **Recording**, right-click the list, enable **Show Disabled Devices**, then right-click the device and choose **Enable**. The plugin uses the undocumented Windows IPolicyConfig SetEndpointVisibility method for this operation.
 
 ## Make your first switch
 
@@ -108,7 +123,7 @@ The lockfile pins the official @elgato/streamdeck SDK 2.1.2 (manifest SDKVersion
 
 Use a test profile and note the original defaults for each role privately. Restore them after testing.
 
-- Check output and microphone mute with a fixed device and with Follow Windows default. Verify external mute, disconnect, reconnect and unchanged defaults. Restore original mute states.
+- Check fixed and follow-default disable/enable on both directions. Verify fallback routing, key reload, external state changes, paired Bluetooth reconnection and timeout. Restore enabled states and defaults.
 - Press each shortcut and verify the destination, Playback tab and unchanged defaults.
 - Install the package and check an actual keypad, inspector layout, endpoint names, title, color contrast, custom image and persistence across profile switches and app restart.
 - Verify single output, single input, mixed lists, wrapping and paired operation in Windows Sound. Check the untouched direction and the communications role separately.

@@ -1,6 +1,7 @@
+import { changeEndpoint, reconnectFrame } from "./toggle.js";
 import { pickIcon } from "./picker.js";
 import deck, { SingletonAction } from "@elgato/streamdeck";
-import { plan, state, toggleId, toggleRow, muteTarget } from "../ui/model.js";
+import { plan, state, toggleId, toggleRow, toggleTarget } from "../ui/model.js";
 import { audio } from "./adapter.js";
 import { render } from "./render.js";
 
@@ -30,17 +31,19 @@ function display(key, devices, error) {
   const { rows, last } = key;
   if (key.toggle) {
     const row = rows[0],
-      device = muteTarget(row, devices);
+      device = toggleTarget(row, devices);
     const label = error
       ? "Audio error"
       : !device
         ? "Offline"
-        : device.muted == null
-          ? "Unknown"
-          : "";
+        : device.status === "Disconnected"
+          ? "Offline"
+          : device.status === "Unknown"
+            ? "Unknown"
+            : "";
     return {
       row,
-      on: device?.muted === false,
+      on: device?.status === "Enabled",
       label,
       title:
         row.showName && device
@@ -66,6 +69,9 @@ function display(key, devices, error) {
     title: visible ? current.alias?.trim() || shortName(name || "") : "",
   };
 }
+function available(devices) {
+  return devices.filter((d) => !d.status || d.status === "Enabled");
+}
 async function update(pressed) {
   let devices = [],
     error = "";
@@ -77,27 +83,18 @@ async function update(pressed) {
   }
   if (pressed && keys.has(pressed)) {
     const key = keys.get(pressed);
-    const next = key.toggle
-      ? key.rows[0]
-      : plan(key.rows, devices, key.last).next;
+    const next = plan(key.rows, available(devices), key.last).next;
     if (!error && next) {
       try {
-        if (key.toggle) {
-          if (muteTarget(next, devices)?.muted == null)
-            throw Error("Unavailable");
-          await adapter.toggle(next);
-          devices = await list();
-        } else {
-          await adapter.select(next);
-          devices = await list();
-          if (state(next, devices) !== "on") throw Error("Not applied");
-          key.last = next.uid;
-        }
+        await adapter.select(next);
+        devices = await list();
+        if (state(next, available(devices)) !== "on")
+          throw Error("Not applied");
+        key.last = next.uid;
         key.warning = "";
       } catch {
-        key.warning = key.toggle
-          ? "Mute unavailable. Check the selected device in Windows Sound and retry."
-          : "Switch failed. Check both defaults in Windows Sound, reconnect devices and retry.";
+        key.warning =
+          "Switch failed. Check both defaults in Windows Sound, reconnect devices and retry.";
         try {
           devices = await list();
         } catch {
@@ -108,19 +105,35 @@ async function update(pressed) {
     }
     if (error || !next || key.warning) await key.action.showAlert();
   }
+  const online = available(devices);
   for (const key of keys.values()) {
-    const { action } = key;
-    const { row, on, label, title } = display(key, devices, error);
-    if (key.row !== row || key.label !== label || key.on !== on) {
-      await action.setImage(render(row, on, label));
-      Object.assign(key, { row, label, on });
+    const visibleDevices = key.toggle ? devices : online;
+    if (
+      key.toggle &&
+      !key.working &&
+      key.rows[0].restoreId &&
+      toggleTarget(key.rows[0], devices)?.status === "Enabled"
+    ) {
+      await remember(key, "");
     }
-    if (key.title !== title) {
-      await action.setTitle(title);
-      key.title = title;
+    const { action } = key;
+    if (!key.animating) {
+      const { row, on, label, title } = display(key, visibleDevices, error);
+      if (key.row !== row || key.label !== label || key.on !== on) {
+        await action.setImage(render(row, on, label));
+        Object.assign(key, { row, label, on });
+      }
+      if (key.title !== title) {
+        await action.setTitle(title);
+        key.title = title;
+      }
     }
     if (deck.ui.action?.id === action.id) {
-      const payload = { devices, error: error || key.warning || "" };
+      const payload = {
+        devices: visibleDevices,
+        restoreId: key.rows[0]?.restoreId || "",
+        error: error || (key.animating ? "Reconnecting…" : key.warning) || "",
+      };
       const hash = JSON.stringify(payload);
       if (key.sent !== hash) {
         await deck.ui.sendToPropertyInspector(payload);
@@ -182,8 +195,57 @@ class Switcher extends SingletonAction {
     this.onSendToPlugin(ev);
   }
 }
+async function remember(key, id) {
+  key.rows[0].restoreId = id;
+  await key.action.setSettings({ rows: key.rows });
+}
+
 class Toggle extends Switcher {
   manifestId = toggleId;
+  async onKeyDown({ action }) {
+    const key = keys.get(action.id);
+    if (!key || key.working) return;
+    key.working = true;
+    key.warning = "";
+    const row = key.rows[0];
+    const current = () =>
+      keys.get(action.id) === key &&
+      key.rows[0].flow === row.flow &&
+      key.rows[0].id === row.id;
+    let timer;
+    const animate = () => {
+      key.animating = true;
+      let frame = 0;
+      const tick = () => {
+        if (current()) action.setImage(reconnectFrame(frame++)).catch(() => {});
+      };
+      action.setTitle("").catch(() => {});
+      tick();
+      timer = setInterval(tick, 100);
+      schedule(() => update());
+    };
+    try {
+      await changeEndpoint(
+        row,
+        adapter,
+        (id) => remember(key, id),
+        animate,
+        current,
+      );
+    } catch (err) {
+      if (current()) {
+        key.warning = err.code
+          ? "Windows could not change this endpoint. Check Sound Control Panel."
+          : err.message;
+        await action.showAlert();
+      }
+    } finally {
+      clearInterval(timer);
+      key.working = key.animating = false;
+      key.row = key.title = undefined;
+      schedule(() => update());
+    }
+  }
 }
 deck.actions.registerAction(new Switcher());
 deck.actions.registerAction(new Toggle());

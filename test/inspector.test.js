@@ -57,14 +57,14 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
                   name: "Long device name ".repeat(10),
                   flow: "output",
                   active: true,
-                  muted: false,
+                  status: "Enabled",
                 },
                 {
                   id: "m",
                   name: "Mic",
                   flow: "input",
                   active: true,
-                  muted: true,
+                  status: "Disabled",
                 },
               ],
             },
@@ -217,15 +217,15 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await open({}, "toggle");
   assert.equal(await page.locator("#add").isVisible(), false);
   assert.equal(await page.locator(".pair").isVisible(), false);
-  assert.match(await page.locator("#status").textContent(), /^Unmuted/);
+  assert.match(await page.locator("#status").textContent(), /^Enabled/);
   await page.selectOption("[aria-label=Direction]", "input");
-  assert.match(await page.locator("#status").textContent(), /^Muted/);
+  assert.match(await page.locator("#status").textContent(), /^Disabled/);
   assert.equal(
     await page.locator("[aria-label=Device] option:checked").textContent(),
     "Follow Windows default",
   );
   await page.selectOption("[aria-label=Device]", "m");
-  const slash = page.getByLabel("Show slash when muted");
+  const slash = page.getByLabel("Show slash when disabled");
   assert.equal(await slash.isChecked(), true);
   const preview = page.locator('[alt="off preview"]');
   const before = await preview.getAttribute("src");

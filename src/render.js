@@ -1,5 +1,5 @@
 import { PNG } from "pngjs";
-import { svg, palette, muteSlash } from "../ui/model.js";
+import { svg, palette, disabledSlash } from "../ui/model.js";
 export function render(row, on, label) {
   if (row.icon === "custom" && row.custom && !label) {
     try {
@@ -25,7 +25,7 @@ export function render(row, on, label) {
           );
         data[i + 3] = 255;
       }
-      if (!on && row.slash) muteSlash(data, ...palette(row, on));
+      if (!on && row.slash) disabledSlash(data, ...palette(row, on));
       return "data:image/png;base64," + PNG.sync.write(png).toString("base64");
     } catch {
       label = "Re-upload";

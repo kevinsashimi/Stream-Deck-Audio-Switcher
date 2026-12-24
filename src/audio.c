@@ -4,7 +4,8 @@
 #include <windows.h>
 #include <shellapi.h>
 #include <mmdeviceapi.h>
-#include <endpointvolume.h>
+#include <ks.h>
+#include <devicetopology.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <stdio.h>
 #include <io.h>
@@ -13,12 +14,13 @@
 static const GUID policyClass = {0x870af99c,0x171d,0x4f9e,{0xaf,0x0d,0xe6,0x3d,0xf4,0x0c,0x2b,0xc9}};
 static const GUID policyInterface = {0xf8679f50,0x850a,0x41cf,{0x9c,0x72,0x43,0x0f,0x29,0x02,0x90,0xc8}};
 // IPolicyConfig (undocumented): IUnknown, ten format/period/share/property
-// methods, then SetDefaultEndpoint. Only the three standard audio roles.
+// methods, then SetDefaultEndpoint and SetEndpointVisibility.
 typedef struct Policy Policy;
 typedef struct {
     IUnknownVtbl base;
     void *unused[10];
     HRESULT (STDMETHODCALLTYPE *set)(Policy *, LPCWSTR, ERole);
+    HRESULT (STDMETHODCALLTYPE *visibility)(Policy *, LPCWSTR, BOOL);
 } PolicyTable;
 struct Policy { PolicyTable *table; };
 
@@ -38,28 +40,43 @@ static void field(LPWSTR value) {
     free(buf);
 }
 
-// Return -1 for an inaccessible mute state. Never infer "unmuted" on failure.
-static int endpointMute(IMMDevice *device, BOOL toggle) {
-    IAudioEndpointVolume *volume;
-    HRESULT hr = IMMDevice_Activate(device, &IID_IAudioEndpointVolume, CLSCTX_ALL,
-                                    NULL, (void **)&volume);
-    if (FAILED(hr)) return -1;
-    BOOL muted = FALSE;
-    hr = IAudioEndpointVolume_GetMute(volume, &muted);
-    if (toggle && SUCCEEDED(hr)) {
-        BOOL target = !muted;
-        hr = IAudioEndpointVolume_SetMute(volume, target, NULL);
-        if (SUCCEEDED(hr)) hr = IAudioEndpointVolume_GetMute(volume, &muted);
-        if (SUCCEEDED(hr) && !!muted != target) hr = E_FAIL;
+// Windows SDK ksmedia.h, KSPROPSETID_BtAudio / KSPROPERTY_ONESHOT_RECONNECT.
+// Send the Bluetooth-specific request to this endpoint's topology filter only.
+// Success means the driver accepted the request. The plugin checks DEVICE_STATE_ACTIVE.
+static HRESULT reconnect(IMMDeviceEnumerator *enumerator, IMMDevice *endpoint) {
+    static const GUID btAudio = {0x7fa06c40,0xb8f6,0x4c7e,{0x85,0x56,0xe8,0xc3,0x3a,0x12,0xe5,0x4d}};
+    IDeviceTopology *topology = NULL;
+    IConnector *connector = NULL;
+    IMMDevice *filter = NULL;
+    IKsControl *control = NULL;
+    LPWSTR id = NULL;
+    HRESULT hr = IMMDevice_Activate(endpoint, &IID_IDeviceTopology, CLSCTX_ALL,
+                                    NULL, (void **)&topology);
+    if (SUCCEEDED(hr)) hr = IDeviceTopology_GetConnector(topology, 0, &connector);
+    if (SUCCEEDED(hr)) hr = IConnector_GetDeviceIdConnectedTo(connector, &id);
+    if (SUCCEEDED(hr) && id) hr = IMMDeviceEnumerator_GetDevice(enumerator, id, &filter);
+    if (filter) hr = IMMDevice_Activate(filter, &IID_IKsControl, CLSCTX_ALL, NULL, (void **)&control);
+    else hr = E_NOINTERFACE;
+    if (SUCCEEDED(hr)) {
+        KSPROPERTY request = {0};
+        request.Set = btAudio;
+        request.Id = 0;
+        request.Flags = KSPROPERTY_TYPE_GET;
+        ULONG returned = 0;
+        hr = control->lpVtbl->KsProperty(control, &request, sizeof(request), NULL, 0, &returned);
+        control->lpVtbl->Release(control);
     }
-    IAudioEndpointVolume_Release(volume);
-    return FAILED(hr) ? -1 : !!muted;
+    if (filter) IMMDevice_Release(filter);
+    CoTaskMemFree(id);
+    if (connector) IConnector_Release(connector);
+    if (topology) IDeviceTopology_Release(topology);
+    return hr;
 }
 
 // With a requested ID, preflight its direction and availability before any writes.
-static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR requested, BOOL readMute) {
+static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR requested, BOOL allStates) {
     IMMDeviceCollection *devices;
-    check(IMMDeviceEnumerator_EnumAudioEndpoints(enumerator,flow,DEVICE_STATE_ACTIVE,&devices));
+    check(IMMDeviceEnumerator_EnumAudioEndpoints(enumerator,flow,allStates ? DEVICE_STATEMASK_ALL : DEVICE_STATE_ACTIVE,&devices));
     UINT count;
     check(IMMDeviceCollection_GetCount(devices,&count));
     LPWSTR current = NULL;
@@ -88,7 +105,11 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
             field(id);
             putchar('\t');
             field(name.vt == VT_LPWSTR ? name.pwszVal : id);
-            if (readMute) printf("\t%d", endpointMute(device, FALSE));
+            if (allStates) {
+                DWORD state;
+                if (FAILED(IMMDevice_GetState(device,&state))) state = DEVICE_STATE_NOTPRESENT;
+                printf("\t%lu", (unsigned long)state);
+            }
             putchar('\n');
             PropVariantClear(&name);
         }
@@ -102,8 +123,8 @@ static void scan(IMMDeviceEnumerator *enumerator, EDataFlow flow, LPCWSTR reques
 
 int wmain(int argc, wchar_t **argv) {
     // Launch independently of Core Audio availability, including on PCs with no endpoints.
-    BOOL readMute = argc == 2 && !wcscmp(argv[1], L"volumes");
-    if (argc == 2 && !readMute) {
+    BOOL allStates = argc == 2 && !wcscmp(argv[1], L"endpoints");
+    if (argc == 2 && !allStates) {
         BOOL panel = !wcscmp(argv[1], L"panel");
         if (!panel && wcscmp(argv[1], L"settings")) return 4;
         check(CoInitializeEx(NULL, COINIT_APARTMENTTHREADED));
@@ -128,19 +149,26 @@ int wmain(int argc, wchar_t **argv) {
     IMMDeviceEnumerator *enumerator;
     check(CoCreateInstance(&CLSID_MMDeviceEnumerator,NULL,CLSCTX_ALL,
                            &IID_IMMDeviceEnumerator,(void **)&enumerator));
-    if (argc == 4 && !wcscmp(argv[1], L"toggle")) {
-        if (wcscmp(argv[2], L"input") && wcscmp(argv[2], L"output")) return 4;
+    if (argc == 4 && (!wcscmp(argv[1], L"enable") || !wcscmp(argv[1], L"disable") ||
+                      !wcscmp(argv[1], L"reconnect"))) {
+        if (!*argv[3] || (wcscmp(argv[2], L"input") && wcscmp(argv[2], L"output"))) return 4;
         EDataFlow flow = !wcscmp(argv[2], L"input") ? eCapture : eRender;
+        scan(enumerator, flow, argv[3], TRUE);
         IMMDevice *device;
-        if (*argv[3]) {
-            scan(enumerator, flow, argv[3], FALSE);
-            check(IMMDeviceEnumerator_GetDevice(enumerator, argv[3], &device));
+        DWORD state;
+        check(IMMDeviceEnumerator_GetDevice(enumerator, argv[3], &device));
+        check(IMMDevice_GetState(device, &state));
+        if (!wcscmp(argv[1], L"reconnect")) {
+            if (state != DEVICE_STATE_ACTIVE) check(reconnect(enumerator, device));
         } else {
-            check(IMMDeviceEnumerator_GetDefaultAudioEndpoint(enumerator, flow, eMultimedia, &device));
+            BOOL enable = !wcscmp(argv[1], L"enable");
+            if (state != (enable ? DEVICE_STATE_DISABLED : DEVICE_STATE_ACTIVE)) return 3;
+            Policy *policy;
+            check(CoCreateInstance(&policyClass,NULL,CLSCTX_ALL,&policyInterface,(void **)&policy));
+            check(policy->table->visibility(policy, argv[3], enable));
+            policy->table->base.Release((IUnknown *)policy);
         }
-        int result = endpointMute(device, TRUE);
         IMMDevice_Release(device);
-        if (result < 0) return 6;
     } else if (argc == 4 && !wcscmp(argv[1],L"select")) {
         Policy *policy;
         for (int i=0;i<2;i++) if (*argv[i+2]) scan(enumerator,i,argv[i+2],FALSE);
@@ -148,9 +176,9 @@ int wmain(int argc, wchar_t **argv) {
         for (int i=0;i<2;i++) if (*argv[i+2])
             for (int role=0;role<3;role++) check(policy->table->set(policy,argv[i+2],role));
         policy->table->base.Release((IUnknown *)policy);
-    } else if (argc == 1 || readMute) {
-        scan(enumerator,eRender,NULL,readMute);
-        scan(enumerator,eCapture,NULL,readMute);
+    } else if (argc == 1 || allStates) {
+        scan(enumerator,eRender,NULL,allStates);
+        scan(enumerator,eCapture,NULL,allStates);
     } else return 4;
     IMMDeviceEnumerator_Release(enumerator);
     CoUninitialize();
