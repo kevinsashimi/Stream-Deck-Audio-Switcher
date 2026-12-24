@@ -205,3 +205,35 @@ input::-webkit-color-swatch {
 [hidden] {
   display: none !important;
 }
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.caption label {
+  white-space: nowrap;
+  cursor: pointer;
+}
+.caption input[type="checkbox"] {
+  accent-color: var(--mint);
+  margin: 0;
+}
+.caption input[type="text"] {
+  flex: 1;
+  background: #393b3d;
+  border: 1px solid #484c50;
+  border-radius: 5px;
+  height: 25px;
+  padding: 0 6px;
+  color: inherit;
+  font: inherit;
+}
+.caption input:disabled {
+  opacity: 0.55;
+}
+.hint {
+  font-size: 11px;
+  color: #bfc6cd;
+  margin: -2px 0 7px;
+}

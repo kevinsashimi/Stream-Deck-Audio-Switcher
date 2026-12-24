@@ -15,6 +15,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
+    window.createImageBitmap = undefined;
     window.sent = [];
     window.WebSocket = class {
       constructor() {
@@ -80,8 +81,47 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
     await page.locator("[title=earbuds]").getAttribute("aria-pressed"),
     "true",
   );
+  const show = page.getByLabel("Show name").first();
+  const alias = page.getByLabel("Key label").first();
+  assert.equal(await show.isChecked(), false);
+  await show.check();
+  await alias.fill("Soundbar");
+  await show.uncheck();
+  assert.equal((await saved()).rows[0].showName, false);
+  await page.setInputFiles("input[type=file]", {
+    name: "invalid.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("invalid"),
+  });
+  await page.waitForFunction(() =>
+    document.querySelector("#status").textContent.includes("decoded"),
+  );
+  assert.equal((await saved()).rows[0].icon, "earbuds");
   await page.setInputFiles("input[type=file]", dir + "/brand.png");
   await page.waitForSelector('[title="Custom image"]');
+  for (const type of ["paste", "drop"]) {
+    const before = (await saved()).rows[0].custom;
+    await page.evaluate(async (type) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = type === "paste" ? "#223344" : "#112233";
+      ctx.fillRect(0, 0, 256, 256);
+      const blob = await new Promise((done) => c.toBlob(done));
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], "icon.png", { type: "image/png" }));
+      if (type === "paste")
+        document.dispatchEvent(new ClipboardEvent(type, { clipboardData: dt }));
+      else
+        document
+          .querySelector("article")
+          .dispatchEvent(new DragEvent(type, { dataTransfer: dt }));
+    }, type);
+    await page.waitForFunction(
+      (before) => sent.at(-1).payload.rows[0].custom !== before,
+      before,
+    );
+  }
   await page
     .locator("input[type=color]")
     .first()
@@ -99,7 +139,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
       await page.evaluate(() =>
         [
           ...document.querySelectorAll(
-            "body,article,section,.look,.tiles,.bar,.pick,.pair",
+            "body,article,section,.caption,.look,.tiles,.bar,.pick,.pair",
           ),
         ]
           .filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -128,6 +168,14 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   assert.equal(
     await page.locator('[title="Custom image"]').getAttribute("aria-pressed"),
     "true",
+  );
+  assert.equal(
+    await page.locator("section:visible [type=text]").inputValue(),
+    "Soundbar",
+  );
+  assert.equal(
+    await page.locator("section:visible [type=checkbox]").isChecked(),
+    false,
   );
   await page.locator(".remove").first().click();
   assert.equal((await saved()).rows.length, 1);

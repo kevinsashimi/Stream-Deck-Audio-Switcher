@@ -19,11 +19,20 @@ window.connectElgatoStreamDeckSocket = (
   expanded = rows[0]?.uid;
   const socket = new WebSocket("ws://127.0.0.1:" + port);
   const send = (data) => socket.send(JSON.stringify({ context, ...data }));
-  save = () =>
+  save = () => {
+    if (
+      socket.readyState !== undefined &&
+      socket.readyState !== WebSocket.OPEN
+    ) {
+      statusLine.textContent =
+        "Settings disconnected. Reselect the key and retry.";
+      return;
+    }
     send({
       event: "setSettings",
       payload: { ...action.payload.settings, rows },
     });
+  };
   socket.onopen = () => {
     socket.send(JSON.stringify({ event, uuid: context }));
     send({
@@ -108,6 +117,64 @@ async function preview(row, on, img) {
   ctx.fillRect(0, 0, 144, 144);
   img.src = ctx.canvas.toDataURL();
 }
+// Read bytes before decoding so embedded browsers need no file URL access.
+async function importIcon(file, row) {
+  let data;
+  try {
+    data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reader.onabort = reject;
+      reader.readAsDataURL(file);
+    });
+    if (!file.size) throw Error("Empty file");
+  } catch {
+    statusLine.textContent =
+      "File unavailable. Copy the image from an image viewer and paste it here.";
+    return;
+  }
+  let custom;
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = data;
+    });
+    const ctx = canvas();
+    const scale = 144 / Math.max(image.naturalWidth, image.naturalHeight);
+    const w = image.naturalWidth * scale,
+      h = image.naturalHeight * scale;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(image, (144 - w) / 2, (144 - h) / 2, w, h);
+    custom = ctx.canvas.toDataURL("image/png");
+    if (!custom.startsWith("data:image/png;base64,"))
+      throw Error("Encoding failed");
+  } catch {
+    statusLine.textContent =
+      "Image could not be decoded. Export as PNG, JPEG or WebP and retry.";
+    return;
+  }
+  if (!rows.includes(row)) return;
+  Object.assign(row, { centered: true, custom, icon: "custom" });
+  if (row.on === colors.on) row.on = "#ffffff";
+  try {
+    change();
+  } catch {
+    statusLine.textContent =
+      "Image loaded but settings could not be saved. Reselect the key and retry.";
+  }
+}
+document.addEventListener("paste", (event) => {
+  const row = rows.find((r) => r.uid === expanded);
+  const image = Array.from(event.clipboardData.files).find((file) =>
+    file.type.startsWith("image/"),
+  );
+  if (row && image) {
+    event.preventDefault();
+    importIcon(image, row);
+  }
+});
 function appearance(article, row) {
   const tiles = article.querySelector(".tiles");
   for (const name of Object.keys(paths)) {
@@ -141,23 +208,16 @@ function appearance(article, row) {
   upload.textContent = "＋";
   upload.onclick = () => file.click();
   tiles.append(upload);
-  file.onchange = async () => {
-    try {
-      const image = await createImageBitmap(file.files[0]);
-      const ctx = canvas(),
-        scale = 100 / Math.max(image.width, image.height);
-      const w = image.width * scale,
-        h = image.height * scale;
-      ctx.drawImage(image, (144 - w) / 2, (144 - h) / 2, w, h);
-      image.close();
-      row.centered = true;
-      row.custom = ctx.canvas.toDataURL();
-      row.icon = "custom";
-      if (row.on === colors.on) row.on = "#ffffff";
-      change();
-    } catch {
-      statusLine.textContent = "Cannot read image. Try a PNG, JPEG or WebP.";
-    }
+  file.onchange = () => {
+    const selected = file.files[0];
+    file.value = "";
+    if (selected) importIcon(selected, row);
+  };
+  article.ondragover = (event) => event.preventDefault();
+  article.ondrop = (event) => {
+    event.preventDefault();
+    const selected = event.dataTransfer.files[0];
+    if (selected) importIcon(selected, row);
   };
   for (const mode of ["on", "off"]) {
     const box = document.createElement("div");
@@ -272,6 +332,20 @@ function draw() {
       "Keep current",
       (mic, micName) => Object.assign(row, { mic, micName }),
     );
+    const show = get('[type="checkbox"]'),
+      alias = get('[type="text"]');
+    show.checked = row.showName ?? rows.length > 1;
+    alias.value = row.alias || "";
+    alias.disabled = !show.checked;
+    show.onchange = () => {
+      row.showName = show.checked;
+      alias.disabled = !show.checked;
+      save();
+    };
+    alias.oninput = () => {
+      row.alias = alias.value;
+      save();
+    };
     appearance(article, row);
   });
 }

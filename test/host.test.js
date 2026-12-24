@@ -123,6 +123,17 @@ test(
     send("keyDown");
     assert.equal((await receive("setTitle", "first")).payload.title, "b");
     assert.equal((await receive("setTitle", "first")).payload.title, "a");
+    send("didReceiveSettings", "first", {
+      rows: [{ ...rows[0], showName: false }, rows[1]],
+    });
+    assert.equal((await receive("setTitle", "first")).payload.title, "");
+    send("didReceiveSettings", "first", {
+      rows: [{ ...rows[0], showName: true, alias: "Soundbar" }],
+    });
+    assert.equal(
+      (await receive("setTitle", "first")).payload.title,
+      "Soundbar",
+    );
     external("blocked");
     send("keyDown");
     assert.equal((await receive("showAlert")).context, "first");

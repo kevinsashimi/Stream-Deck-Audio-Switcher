@@ -70,7 +70,8 @@ async function update(pressed) {
       Object.assign(key, { row, label, on: !!current });
     }
     const name = current && devices.find((d) => d.id === current.id)?.name;
-    const title = rows.length > 1 && name ? shortName(name) : "";
+    const visible = current && (current.showName ?? rows.length > 1);
+    const title = visible ? current.alias?.trim() || shortName(name || "") : "";
     if (key.title !== title) {
       await action.setTitle(title);
       key.title = title;

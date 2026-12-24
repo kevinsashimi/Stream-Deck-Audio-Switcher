@@ -1,7 +1,7 @@
 {
   "Name": "Audio Device Switcher",
   "Author": "kevinsashimi",
-  "Version": "1.0.1.0",
+  "Version": "1.0.2.0",
   "Description": "Select or cycle Windows playback and recording endpoints, with optional microphone pairing.",
   "UUID": "com.kevinsashimi.audio",
   "SDKVersion": 2,
@@ -14,7 +14,7 @@
   "CategoryIcon": "symbol",
   "Actions": [
     {
-      "Name": "Switch device",
+      "Name": "Switch Audio Device",
       "UUID": "com.kevinsashimi.audio.switch",
       "Tooltip": "Select a Windows default or cycle through available devices.",
       "Icon": "symbol",
