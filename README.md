@@ -4,13 +4,13 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-**[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases/latest/download/com.kevinsashimi.audio.streamDeckPlugin)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
+**[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.1.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
 ## Install on Windows
 
 You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The app provides Node.js and the plugin bundles both Windows helpers. No separate audio utility is required.
 
-1. Sign in to GitHub with access to this private repository. Download **com.kevinsashimi.audio.streamDeckPlugin** under **Assets**. The source archives are for developers.
+1. Sign in to GitHub with access to this private repository. Use the installer link above. If GitHub shows a file page, click **Download raw file**. You can also extract **com.kevinsashimi.audio.streamDeckPlugin** from the **dist** folder in the v1.1.0.0 release ZIP.
 2. Open Stream Deck, double-click the downloaded installer and confirm installation. This build is unsigned. Follow your organization's software policy.
 3. Find **Audio Device Switcher** in the actions sidebar. Drag an action onto an empty keypad key.
 
