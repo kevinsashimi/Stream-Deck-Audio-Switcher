@@ -19,7 +19,7 @@ Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
 Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. The owner authorized merging completed plugin releases into main, updating the README and releasing installers on private GitHub from v1.6.1.0 onward. See GitHub Releases for published installers. No deployment.
 
-Version 1.6.1.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
+Version 1.6.1.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is excluded from main. GitHub blocked direct release asset uploads, so the release tag includes the verified installer under dist/.
 
 ## Decisions
 
