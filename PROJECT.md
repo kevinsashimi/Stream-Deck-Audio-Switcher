@@ -12,7 +12,7 @@ Switch Windows audio endpoints with one Stream Deck key and show the real defaul
 Use stable endpoint IDs, a Windows audio adapter, testable cycling logic, and an Elgato Stream Deck plugin with a property inspector.
 
 ## Progress
-Private repository https://github.com/kevinsashimi/stream-deck-audio-switcher
+Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 Initial brief on main. Target branch feature/audio-switcher. Cloud launch pending. Local mirror is Audio Device Switcher under ChatGPT Workspace.
 
 ## Decisions
