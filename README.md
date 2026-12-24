@@ -1,33 +1,81 @@
+![Audio Device Switcher for Windows and Stream Deck. Three keys for switching devices, Sound Settings and the Sound Control Panel.](docs/keys.svg)
+
 # Audio Device Switcher
 
-The Switch Audio Device action selects a Windows playback or recording device. Add more rows to cycle through them in order.
+Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
+
+**[Download the Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases/latest/download/com.kevinsashimi.audio.streamDeckPlugin)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
 ## Install on Windows
 
-1. Use **Windows 10 or 11 x64** with **Elgato Stream Deck 7.1 or later**. Open the Stream Deck app.
-2. Double-click `com.kevinsashimi.audio.streamDeckPlugin` and confirm installation. The package includes the Windows audio and file picker helpers. Stream Deck supplies Node.js 24. No separate runtime, audio utility or administrator setup is required. This is an unsigned development build. Use only a trusted copy and respect organizational software policies.
-3. Drag **Audio Device Switcher → Switch Audio Device** onto a keypad key. Choose **Add device**, select Output or Input, then pick an endpoint. A check mark shows the current Windows multimedia default.
-4. For an output, leave **Pair mic** at **Keep current** to preserve input, or select a recording endpoint. Input-only rows leave output alone. Use the arrows to move a row, × to remove it, and the row name to expand it.
-5. Toggle **Show name** in each row to show or hide the active key label. Enter a short custom label or clear it to use the Windows name. This does not rename the Windows endpoint. Until you choose a setting, one row hides the label and multiple rows show it.
-6. Choose a glyph or press **＋** beside the glyphs to open the native Windows file dialog for PNG, JPEG or WebP. Cancelling keeps your current icon. The plugin stores the resized image without its file path. You can also drop an image on an expanded row or paste copied image pixels with Ctrl+V. If Windows cannot supply the file, open it in an image viewer and copy the image there. For artwork with text, turn off **Show name** to avoid overlapping labels. Uploaded images are resized into a transparent 144 px square. White tint preserves original colors. On and Off each have an icon tint, background (BG), reset and live preview. Leave the Stream Deck key image and title at their defaults for dynamic updates. Settings, including selected IDs, labels and resized artwork, are saved per key in the Stream Deck profile. Treat profile exports as private.
+You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The app provides Node.js and the plugin bundles both Windows helpers. No separate audio utility is required.
 
-## Windows sound shortcuts
+1. Sign in to GitHub with access to this private repository. Download **com.kevinsashimi.audio.streamDeckPlugin** under **Assets**. The source archives are for developers.
+2. Open Stream Deck, double-click the downloaded installer and confirm installation. This build is unsigned. Follow your organization's software policy.
+3. Find **Audio Device Switcher** in the actions sidebar. Drag an action onto an empty keypad key.
 
-Drag either action from **Audio Device Switcher** onto a separate key. No device list is required and neither shortcut changes your audio defaults.
+| Action | What happens when you press it |
+| --- | --- |
+| **Switch Audio Device** | Selects one device or cycles through your list. Set up the rows below. |
+| **Sound Settings** | Opens **Settings → System → Sound** for volume, input and output. |
+| **Sound Control Panel** | Opens the classic **Sound** dialog on the **Playback** tab. |
 
-- **Sound Settings** (mint sliders) opens Settings → System → Sound.
-- **Sound Control Panel** (blue speaker window) opens the classic Sound dialog on Playback.
+The two shortcuts work immediately and leave your defaults alone.
 
-If the key shows an alert, check that Windows can open the destination with Win+R using `ms-settings:sound` or `control.exe mmsys.cpl,,0` respectively.
+## Make your first switch
 
-## Switching and status
+Select your **Switch Audio Device** key in the Stream Deck app. Its settings appear below the key grid.
 
-- One available row selects directly. With several, the next eligible row follows the active one and wraps. If none match, the first available row wins. An incomplete or disconnected pair is skipped as a unit.
-- On means the real Windows multimedia default, regardless of mute. A pair needs both defaults. By default, keys with multiple rows show a shortened active endpoint name. When input and output are both active the last successfully selected row wins while it remains active. On appearance or if that row stops matching, the first matching row wins. The cursor is in memory for the visible key. The inspector shows all matches.
-- The plugin refreshes visible keys every 1.5 seconds and reads again before and after switching. Reconnection restores eligibility when the same endpoint ID returns. A driver reinstall or a different port may assign a new ID. In that case select the device again.
-- **Set up** means add a row. **Offline** means check connections, enable the endpoint in Windows Sound or replace the selection, including any paired mic. For **Audio error**, check the Windows Audio service and whether the bundled helper is allowed to run. If blocked, contact your administrator. On a failed press, inspect the key in Stream Deck and verify both defaults in Windows Sound before retrying.
+1. Click **＋ Add device**. Choose **Output**, select your speakers and click the speaker icon.
+2. Add a second **Output** row for your headphones. Choose the headphones icon. Leave **Pair mic** on **Keep current** for both rows.
+3. Press the key. If your speakers were active, your headphones take over. Press again to return to speakers. If neither was active, the first press selects speakers.
+
+Add a monitor as the third row for this cycle. Each arrow represents one press.
+
+![Speakers to headphones to monitor and back to speakers](docs/cycle.svg)
+
+Click a row name to expand it. Use **↑** and **↓** to change the order or **×** to remove a row. Disconnected rows are skipped. For example, unplugging the monitor turns this into a two-way switch until the monitor returns.
+
+## Three setups to try
+
+| Goal | How to configure it |
+| --- | --- |
+| Always go straight to headphones | Put one **Output** row on a dedicated key. A second press keeps that device selected. |
+| Switch between desk and calls | Pair speakers with your desk mic in row one. Pair headphones with the headset mic in row two. If either half of a pair is missing, the whole row is skipped. |
+| Change microphones without interrupting playback | Create a key with two **Input** rows. Your output stays where it is. |
+
+**Tip for paired devices** — Choosing **Keep current** on the speakers row leaves the headset mic selected when you switch back. Pair a desk mic explicitly if you want it restored.
+
+## Make the key yours
+
+- **Show name** controls the label for each row. Type a short alias like *Desk* or *Calls*, or clear it to use the Windows name. A single row hides its name by default. Multiple rows show it. Aliases only affect Stream Deck.
+- **Artwork** — Choose a speaker, earbuds, headphones, monitor or microphone. The **＋** beside the icons opens a Windows file picker for PNG, JPEG or WebP. You can also drop a file onto the expanded row or paste an image with **Ctrl+V**. Turn off **Show name** if the artwork already contains text.
+- **On / Off** — Set the icon tint and background (**BG**) separately for each state. Watch the two previews as you edit. Use **↺** to reset a state. White tint preserves an uploaded image’s colors.
+- **Saving** — Changes save per key in your Stream Deck profile. Leave the app’s own key image and title at their defaults so the plugin can update them. Profiles contain selected device IDs, labels and resized 144 × 144 artwork. Keep profile exports private.
+
+## What the key is showing
+
+A **✓** in the device list marks a Windows multimedia default. **On** means the row matches that default, even when muted. A paired row needs both defaults to match. When no row matches, the key shows the next available row in its Off colors.
+
+Visible keys refresh every 1.5 seconds. The plugin also checks immediately before and after each switch. In a mixed input/output list, two rows can be active at once. The key advances from the last row it selected while that row remains active. When the key first appears or the previous selection stops matching, it uses the first active row.
+
+## Troubleshooting
+
+| What you see | What to try |
+| --- | --- |
+| **Set up** | Select the key and add a device row. |
+| **Offline** | Reconnect or enable the device in Windows Sound. Check the paired mic too. If a driver change assigned a new device ID, select it again in the row. |
+| **Audio error** or a failed switch | Check the Windows Audio service and verify both defaults in Sound Settings. If the helper is blocked, contact your administrator. |
+| One app still plays through the old device | Choose **Default** in that app’s audio settings or Windows Volume Mixer. Some apps need a restart. |
+| Custom image won’t load | Try a local PNG or copy the image from an image viewer and paste it into the expanded row. |
+| A shortcut shows an alert | Press **Win+R** and test `ms-settings:sound` or `control.exe mmsys.cpl,,0` directly. |
+
+<details>
+<summary>Windows compatibility and switching behavior</summary>
 
 The helper uses Core Audio MMDevice enumeration and the **undocumented** Windows IPolicyConfig interface for default changes. Windows updates can affect compatibility. Each explicitly selected direction sets console, multimedia and communications roles. Paired changes are sequential and can partially succeed. The plugin preflights both endpoints and reads the multimedia defaults back. Apps pinned to a specific device may ignore system changes.
+
+</details>
 
 ## Rebuild and test
 

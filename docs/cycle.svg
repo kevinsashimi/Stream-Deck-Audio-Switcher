@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="208" viewBox="0 0 960 208" font-family="DejaVu Sans, Arial, sans-serif" fill="#f2f7fa">
+<rect width="960" height="208" rx="22" fill="#131b25"/>
+<g transform="translate(71 28) scale(1)">
+<rect x="-5" y="-5" width="110" height="114" rx="23" fill="#070b10" stroke="#384450" stroke-width="2"/>
+<rect width="100" height="100" rx="18" fill="#6ee7c2"/>
+<g transform="translate(18 18)"><path d="M18 7H46Q51 7 51 12V52Q51 57 46 57H18Q13 57 13 52V12Q13 7 18 7Z M32 15a5 5 0 1 0 0 10a5 5 0 1 0 0-10Z M32 30a11 11 0 1 0 0 22a11 11 0 1 0 0-22Z M32 36a5 5 0 1 0 0 10a5 5 0 1 0 0-10Z" fill="#102622" fill-rule="evenodd"/></g></g><text text-anchor="middle" x="121" y="174" font-size="19">Speakers</text><path d="M207 79h65m-10 -10 10 10 -10 10" stroke="#94caff" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g transform="translate(309 28) scale(1)">
+<rect x="-5" y="-5" width="110" height="114" rx="23" fill="#070b10" stroke="#384450" stroke-width="2"/>
+<rect width="100" height="100" rx="18" fill="#6ee7c2"/>
+<g transform="translate(18 18)"><path transform="translate(0 2.5)" d="M9 38V30A23 23 0 0 1 55 30V38 M9 34Q9 31 20 31V52Q9 52 9 46Z M55 34Q55 31 44 31V52Q55 52 55 46Z" fill="none" stroke="#102622" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g><text text-anchor="middle" x="359" y="174" font-size="19">Headphones</text><path d="M445 79h65m-10 -10 10 10 -10 10" stroke="#94caff" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g transform="translate(547 28) scale(1)">
+<rect x="-5" y="-5" width="110" height="114" rx="23" fill="#070b10" stroke="#384450" stroke-width="2"/>
+<rect width="100" height="100" rx="18" fill="#6ee7c2"/>
+<g transform="translate(18 18)"><path transform="translate(0 0)" d="M10 10H54Q59 10 59 15V40Q59 45 54 45H10Q5 45 5 40V15Q5 10 10 10Z M5 37H59 M32 45V54 M21 54H43" fill="none" stroke="#102622" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g><text text-anchor="middle" x="597" y="174" font-size="19">Monitor</text><path d="M683 79h65m-10 -10 10 10 -10 10" stroke="#94caff" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g transform="translate(785 28) scale(1)">
+<rect x="-5" y="-5" width="110" height="114" rx="23" fill="#070b10" stroke="#384450" stroke-width="2"/>
+<rect width="100" height="100" rx="18" fill="#6ee7c2"/>
+<g transform="translate(18 18)"><path d="M18 7H46Q51 7 51 12V52Q51 57 46 57H18Q13 57 13 52V12Q13 7 18 7Z M32 15a5 5 0 1 0 0 10a5 5 0 1 0 0-10Z M32 30a11 11 0 1 0 0 22a11 11 0 1 0 0-22Z M32 36a5 5 0 1 0 0 10a5 5 0 1 0 0-10Z" fill="#102622" fill-rule="evenodd"/></g></g><text text-anchor="middle" x="835" y="174" font-size="19">Speakers</text>
+</svg>

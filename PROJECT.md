@@ -17,7 +17,7 @@ Cloud reference `6b2d7607-5014-83ee-803e-286a21fde0b1`
 
 Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
-Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. Implementation and tests pushed. No merge, release or deployment.
+Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. The owner authorized integration into main and a private GitHub release for v1.1.0.0. See GitHub Releases for published installers. No deployment.
 
 Version 1.1.0.0 includes three keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is a generated artifact outside Git.
 
@@ -45,4 +45,4 @@ On means the Windows multimedia default, independent of mute. Paired rows requir
 
 See [README.md](README.md) for installation, repeatable builds, troubleshooting and the Windows checklist. Real Windows endpoint enumeration, default switching, unplug/reconnect, role behavior, actual Stream Deck installation, profile persistence and hardware display remain unverified on Linux.
 
-Local synchronization pending. The Audio Device Switcher mirror under ChatGPT Workspace is separate. Preserve any local edits, fetch origin and check out feature/audio-switcher for Windows acceptance. Keep local device names, IDs, screenshots and settings out of Git.
+Local synchronization pending. The Audio Device Switcher mirror under ChatGPT Workspace is separate. Preserve any local edits, fetch origin and sync main for Windows acceptance. Keep local device names, IDs, screenshots and settings out of Git.
