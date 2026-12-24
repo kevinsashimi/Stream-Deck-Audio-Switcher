@@ -1,0 +1,130 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { WebSocketServer } from "ws";
+import { mkdtempSync, copyFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { once, on } from "node:events";
+import manifest from "../manifest.json" with { type: "json" };
+
+test(
+  "bundled SDK registers, handles two keys, switches, polls external changes and alerts on failure",
+  { timeout: 12000 },
+  async (t) => {
+    // No Windows executable is copied. Replace the child process boundary before loading the bundle.
+    const cwd = mkdtempSync(join(tmpdir(), "mock-deck-"));
+    const dir = "dist/" + manifest.UUID + ".sdPlugin/";
+    for (const file of ["plugin.js", "manifest.json"])
+      copyFileSync(dir + file, join(cwd, file));
+    writeFileSync(
+      join(cwd, "mock.cjs"),
+      `
+ const fs=require('node:fs')
+ require('node:child_process').execFile=(exe,args,options,done)=>{
+ let current=fs.readFileSync('current','utf8')
+ if(args.length){
+ if(current==='blocked')return done(new Error('unavailable'))
+ fs.writeFileSync('current',args[1])
+ }
+ done(null,{stdout:['a','b'].map(id=>['output',Number(id===current),id,id].join('\\t')).join('\\n')})
+ }`,
+    );
+    const external = (id) => writeFileSync(join(cwd, "current"), id);
+    external("a");
+    const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+    await once(server, "listening");
+    const info = {
+      application: { version: "7.1.0.0", platform: "windows", language: "en" },
+      devices: [
+        { id: "deck", type: 0, name: "Mock", size: { rows: 3, columns: 5 } },
+      ],
+    };
+    const child = spawn(
+      process.execPath,
+      [
+        "-r",
+        "./mock.cjs",
+        "plugin.js",
+        "-port",
+        String(server.address().port),
+        "-pluginUUID",
+        manifest.UUID,
+        "-registerEvent",
+        "registerPlugin",
+        "-info",
+        JSON.stringify(info),
+      ],
+      { cwd, stdio: "inherit" },
+    );
+    t.after(async () => {
+      if (child.exitCode === null) {
+        const exited = once(child, "exit");
+        child.kill();
+        await exited;
+      }
+      for (const client of server.clients) client.terminate();
+      server.close();
+      rmSync(cwd, { recursive: true, force: true });
+    });
+    const [ws] = await once(server, "connection", {
+      signal: AbortSignal.timeout(4000),
+    });
+    const messages = on(ws, "message", { signal: AbortSignal.timeout(6500) });
+    async function receive(event, context) {
+      while (true) {
+        const msg = JSON.parse((await messages.next()).value[0]);
+        if (msg.event === event && (!context || msg.context === context))
+          return msg;
+      }
+    }
+    assert.equal((await receive("registerPlugin")).uuid, manifest.UUID);
+    const rows = ["a", "b"].map((id) => ({
+      uid: id,
+      id,
+      flow: "output",
+      icon: id === "a" ? "speaker" : "headphones",
+    }));
+    function send(event, context = "first", settings = { rows }) {
+      ws.send(
+        JSON.stringify({
+          event,
+          context,
+          device: "deck",
+          action: manifest.Actions[0].UUID,
+          payload: {
+            controller: "Keypad",
+            coordinates: { row: 0, column: 0 },
+            settings,
+          },
+        }),
+      );
+    }
+    send("willAppear");
+    const first = (await receive("setImage")).payload.image;
+    assert.equal((await receive("setTitle", "first")).payload.title, "a");
+    send("willAppear", "second", { rows: [rows[1]] });
+    const dim = (await receive("setImage", "second")).payload.image;
+    send("propertyInspectorDidAppear");
+    assert.equal(
+      (await receive("sendToPropertyInspector")).payload.devices[0].active,
+      true,
+    );
+    send("keyDown");
+    const switched = (await receive("setImage", "first")).payload.image;
+    assert.notEqual(first, switched);
+    assert.notEqual(dim, switched);
+    assert.equal((await receive("setImage", "second")).payload.image, switched);
+    external("a");
+    assert.equal((await receive("setImage", "first")).payload.image, first);
+    send("didReceiveSettings", "second", { rows: [rows[0]] });
+    await receive("setImage", "second");
+    send("keyDown");
+    send("keyDown");
+    assert.equal((await receive("setTitle", "first")).payload.title, "b");
+    assert.equal((await receive("setTitle", "first")).payload.title, "a");
+    external("blocked");
+    send("keyDown");
+    assert.equal((await receive("showAlert")).context, "first");
+  },
+);

@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PNG } from "pngjs";
+import { plan, state, paths } from "../ui/model.js";
+import { audio } from "../src/adapter.js";
+import { render } from "../src/render.js";
+const a = { id: "a", uid: "1", flow: "output" },
+  b = { id: "b", uid: "2", flow: "output" },
+  mic = { id: "m", uid: "3", flow: "input" };
+const devices = (...active) =>
+  [a, b, mic].map((d) => ({ ...d, active: active.includes(d.id) }));
+test("single selects directly, even if already active", () => {
+  for (const list of [devices(), devices("a")])
+    assert.equal(plan([a], list).next, a);
+  assert.equal(plan([], devices()).next, undefined);
+});
+test("order, wrap, offline skip, all missing, reconnect and external change", () => {
+  const rows = [a, { ...a, id: "gone", uid: "x" }, b];
+  assert.equal(plan(rows, devices("a")).next, b);
+  assert.equal(plan(rows, devices("b"), "1").next, a);
+  assert.equal(plan(rows, [], "1").next, undefined);
+  assert.equal(plan(rows, [b]).next, b);
+  assert.equal(plan(rows, devices("a")).current, a);
+  assert.equal(plan(rows, devices("m")).current, undefined);
+});
+test("mixed defaults use last active row and honor external deselection", () => {
+  const rows = [a, mic, b];
+  assert.equal(plan(rows, devices("a", "m"), "1").next, mic);
+  assert.equal(plan(rows, devices("a", "m"), "3").next, b);
+  assert.equal(plan(rows, devices("b", "m"), "2").next, a);
+  assert.equal(plan(rows, devices("b", "m"), "1").current, mic);
+});
+test("pair requires both active, missing mic skips entire pair", () => {
+  const pair = { ...a, mic: "m" };
+  assert.equal(state(pair, devices("a")), "off");
+  assert.equal(state(pair, devices("a", "m")), "on");
+  assert.equal(plan([pair, b], [a, b]).next, b);
+  assert.equal(state({ ...a, flow: "input" }, devices("a")), "missing");
+});
+test("adapter parses Unicode, isolates flows and includes only explicit pairs", async () => {
+  const calls = [];
+  const mock = audio(async (args) => {
+    calls.push(args);
+    return "output\t1\ta\t音声\ninput\t0\tm\tMic\n";
+  });
+  assert.deepEqual((await mock.list())[0], {
+    flow: "output",
+    active: true,
+    id: "a",
+    name: "音声",
+  });
+  for (const row of [a, { ...mic, mic: "unused" }, { ...a, mic: "m" }])
+    await mock.select(row);
+  assert.deepEqual(calls, [
+    [],
+    ["select", "a", ""],
+    ["select", "", "m"],
+    ["select", "a", "m"],
+  ]);
+});
+test("all glyphs use independent palettes, custom PNG gets correct tint and alpha composite", () => {
+  const decode = (data) => Buffer.from(data.split(",")[1], "base64");
+  for (const icon of Object.keys(paths)) {
+    const svg = decode(render({ icon, on: "#abcdef" }, true)).toString();
+    assert.ok(svg.includes(paths[icon]) && svg.includes("#abcdef"));
+    assert.ok(
+      !decode(render({ icon, on: "#abcdef" }, false))
+        .toString()
+        .includes("#abcdef"),
+    );
+  }
+  const png = new PNG({ width: 144, height: 144 });
+  png.data.fill(0);
+  png.data.fill(255, 0, 4);
+  const row = {
+    icon: "custom",
+    custom: "data:image/png;base64," + PNG.sync.write(png).toString("base64"),
+    off: "#aabbcc",
+    offBg: "#112233",
+  };
+  assert.equal(
+    PNG.sync
+      .read(decode(render(row, false)))
+      .data.subarray(0, 8)
+      .toString("hex"),
+    "aabbccff112233ff",
+  );
+});
