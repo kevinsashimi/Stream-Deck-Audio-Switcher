@@ -36,6 +36,10 @@ export function palette(row, active) {
     /^#[a-f0-9]{6}$/i.test(x) ? x : "#222222",
   );
 }
+export function imagePalette(row, active) {
+  const [ink, bg] = palette(row, active);
+  return [row.preserveColors === false ? ink : "#ffffff", bg];
+}
 export function glyph(icon, ink) {
   if (!Object.hasOwn(paths, icon)) icon = "speaker";
   if (icon === "speaker")
@@ -77,12 +81,18 @@ export function plan(rows, devices, last) {
 
 export const toggleId = "com.kevinsashimi.audio.toggle";
 export const holdMs = 750;
+export const toggleColors = { ...colors, on: "#392a09", onBg: "#ffe073" };
 export const offlineColors = { off: "#ffba65", offBg: "#241e19" };
 export function artwork(row, mode) {
   return mode === "offline" ? row.offline : mode === "off" ? row.disabled : row;
 }
 export function toggleRow(saved) {
   const { behavior, ...row } = saved ?? {};
+  // Only migrate the exact previous default pair.
+  if (!row.paletteVersion && row.on === colors.on && row.onBg === colors.onBg) {
+    delete row.on;
+    delete row.onBg;
+  }
   return {
     uid: "toggle",
     flow: "output",
@@ -90,7 +100,8 @@ export function toggleRow(saved) {
     id: "",
     slash: true,
     includeMic: true,
-    ...colors,
+    ...toggleColors,
+    paletteVersion: 2,
     ...row,
     disabled: { ...row.disabled },
     offline: {
@@ -109,6 +120,7 @@ export function toggleLook(row, mode) {
     icon: art.icon,
     custom: art.custom,
     centered: art.centered,
+    preserveColors: override.preserveColors,
     on: row.on,
     onBg: row.onBg,
     off: mode === "offline" ? row.offline.off : row.off,

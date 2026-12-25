@@ -1,5 +1,5 @@
 import { PNG } from "pngjs";
-import { svg, palette, disabledSlash } from "../ui/model.js";
+import { svg, palette, imagePalette, disabledSlash } from "../ui/model.js";
 export function render(row, on, label) {
   if (row.icon === "custom" && row.custom && !label) {
     try {
@@ -7,7 +7,7 @@ export function render(row, on, label) {
       if (bytes.readUInt32BE(16) !== 144 || bytes.readUInt32BE(20) !== 144)
         throw Error("Unexpected image size");
       const png = PNG.sync.read(bytes);
-      const [ink, bg] = palette(row, on).map((x) =>
+      const [ink, bg] = imagePalette(row, on).map((x) =>
         Buffer.from(x.slice(1), "hex"),
       );
       const data = png.data;

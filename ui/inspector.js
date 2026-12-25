@@ -14,6 +14,8 @@ import {
   svg,
   state,
   palette,
+  imagePalette,
+  toggleColors,
 } from "./model.js";
 const main = document.querySelector("main"),
   statusLine = document.querySelector("#status"),
@@ -161,7 +163,7 @@ async function preview(row, on, img) {
   const ctx = canvas();
   ctx.drawImage(source, 0, row.centered ? 0 : 12);
   const pixels = ctx.getImageData(0, 0, 144, 144);
-  const [ink, bg] = palette(row, on);
+  const [ink, bg] = imagePalette(row, on);
   const tint = ink
     .slice(1)
     .match(/../g)
@@ -174,7 +176,7 @@ async function preview(row, on, img) {
   ctx.fillRect(0, 0, 144, 144);
   if (!on && row.slash) {
     const composite = ctx.getImageData(0, 0, 144, 144);
-    disabledSlash(composite.data, ink, bg);
+    disabledSlash(composite.data, ...palette(row, on));
     ctx.putImageData(composite, 0, 0);
   }
   img.src = ctx.canvas.toDataURL();
@@ -222,12 +224,7 @@ async function decodeIcon(data, row) {
   }
   if (!ownsArtwork(row)) return;
   selectUpload(row);
-  Object.assign(row, { centered: true, custom });
-  if (row.on === colors.on) row.on = "#ffffff";
-  if (toggle && row === rows[0].offline && row.off === offlineColors.off)
-    row.off = "#ffffff";
-  if (toggle && row === rows[0].disabled && rows[0].off === colors.off)
-    rows[0].off = "#ffffff";
+  Object.assign(row, { centered: true, custom, preserveColors: true });
   try {
     change();
   } catch {
@@ -257,6 +254,7 @@ function removeUpload(row, deviceRow) {
       row.icon = deviceRow.flow === "input" ? "microphone" : "speaker";
     else delete row.icon; // Resume following Enabled.
   }
+  delete row.preserveColors;
   delete row.previousIcon;
   delete row.custom;
   delete row.centered;
@@ -268,6 +266,18 @@ function appearance(article, deviceRow) {
   const selectedIcon = row.icon || deviceRow.icon;
   const looks = article.querySelector(".looks");
   const previews = new Map();
+  const preserve = selectedIcon === "custom" && row.preserveColors !== false;
+  if (selectedIcon === "custom") {
+    const label = document.createElement("label");
+    label.className = "caption preserve";
+    label.innerHTML = '<input type="checkbox">Preserve original image colors';
+    label.firstChild.checked = preserve;
+    label.firstChild.onchange = () => {
+      row.preserveColors = label.firstChild.checked;
+      change();
+    };
+    looks.before(label);
+  }
   if (toggle) {
     const tabs = document.createElement("div");
     tabs.className = "states";
@@ -364,7 +374,8 @@ function appearance(article, deviceRow) {
   };
   for (const mode of toggle ? [editing] : ["on", "off"]) {
     const values = mode === "offline" ? row : deviceRow;
-    const defaults = mode === "offline" ? offlineColors : colors;
+    const defaults =
+      mode === "offline" ? offlineColors : toggle ? toggleColors : colors;
     const prefix = mode === "offline" ? "off" : mode;
     const box = document.createElement("div");
     box.className = "look";
@@ -387,7 +398,10 @@ function appearance(article, deviceRow) {
       input.type = "color";
       input.title =
         mode + " " + (field === prefix ? "icon tint" : "background");
-      input.value = values[field] || defaults[field];
+      input.disabled = preserve && field === prefix;
+      input.value = input.disabled
+        ? "#ffffff"
+        : values[field] || defaults[field];
       input.oninput = () => {
         values[field] = input.value;
         refresh();

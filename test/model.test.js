@@ -83,6 +83,7 @@ test("all glyphs use independent palettes, custom PNG gets correct tint and alph
     icon: "custom",
     centered: true,
     custom: "data:image/png;base64," + PNG.sync.write(png).toString("base64"),
+    preserveColors: false,
     off: "#aabbcc",
     offBg: "#112233",
   };
@@ -186,4 +187,39 @@ test("legacy custom artwork follows Enabled while Offline stays independent of t
   assert.equal(toggleLook(row, "off").icon, "custom");
   assert.equal(toggleLook(row, "offline").icon, "earbuds");
   assert.equal(toggleLook(row, "on").custom, custom);
+});
+
+test("preserve colors bypasses tint while retaining backgrounds and independent state preferences", () => {
+  const png = new PNG({ width: 144, height: 144 });
+  png.data.fill(0);
+  png.data.set([32, 128, 240, 255]);
+  const row = toggleRow({
+    icon: "custom",
+    custom: "data:image/png;base64," + PNG.sync.write(png).toString("base64"),
+    centered: true,
+    on: "#102622",
+    onBg: "#6ee7c2",
+  });
+  const pixels = (mode) =>
+    PNG.sync
+      .read(
+        Buffer.from(
+          render(toggleLook(row, mode), mode === "on").split(",")[1],
+          "base64",
+        ),
+      )
+      .data.subarray(0, 8)
+      .toString("hex");
+  assert.equal(row.on, "#392a09");
+  assert.equal(pixels("on"), "2080f0ffffe073ff");
+  assert.equal(pixels("off"), "2080f0ff1b222cff");
+  assert.equal(pixels("offline"), "2080f0ff241e19ff");
+  row.disabled.preserveColors = false;
+  assert.notEqual(pixels("off"), "2080f0ff1b222cff");
+  assert.equal(pixels("on"), "2080f0ffffe073ff");
+  assert.equal(toggleRow({ on: "#123456", onBg: "#6ee7c2" }).on, "#123456");
+  assert.equal(
+    toggleRow({ ...row, on: "#102622", onBg: "#6ee7c2" }).onBg,
+    "#6ee7c2",
+  );
 });

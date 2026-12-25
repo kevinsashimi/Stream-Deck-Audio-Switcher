@@ -157,6 +157,10 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
       readFileSync(dir + "/brand.png").toString("base64"),
   );
   await page.waitForSelector('[title="Custom image"]');
+  const preserve = page.getByLabel("Preserve original image colors");
+  assert.equal(await preserve.isChecked(), true);
+  assert.equal(await page.locator("input[type=color]:disabled").count(), 2);
+  assert.equal(await page.locator("input[type=color]:enabled").count(), 2);
   for (const type of ["paste", "drop"]) {
     const before = (await saved()).rows[0].custom;
     await page.evaluate(async (type) => {
@@ -180,6 +184,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
       before,
     );
   }
+  await preserve.uncheck();
   await page
     .locator("input[type=color]")
     .first()
@@ -231,10 +236,8 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
     await page.locator("section:visible [type=text]").inputValue(),
     "Soundbar",
   );
-  assert.equal(
-    await page.locator("section:visible [type=checkbox]").isChecked(),
-    false,
-  );
+  assert.equal(await page.getByLabel("Show name").first().isChecked(), false);
+  assert.equal(await preserve.isChecked(), false);
   const removeUpload = page.getByRole("button", {
     name: "Remove uploaded icon",
   });
@@ -254,6 +257,14 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await open({}, "toggle");
   assert.equal(await page.locator("#add").isVisible(), false);
   assert.equal(await page.locator(".pair").isVisible(), false);
+  assert.equal(
+    await page.locator('[title="on icon tint"]').inputValue(),
+    "#392a09",
+  );
+  assert.equal(
+    await page.locator('[title="on background"]').inputValue(),
+    "#ffe073",
+  );
   const include = page.getByLabel("Include associated microphone");
   assert.equal(await include.isChecked(), true);
   assert.equal(await page.getByText("Mic: Mic · Disabled").count(), 1);
@@ -302,6 +313,12 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
       readFileSync(dir + "/brand.png").toString("base64"),
   );
   await page.waitForSelector('[title="Custom image"]');
+  assert.equal(await preserve.isChecked(), true);
+  assert.equal(
+    await page.locator('[title="offline icon tint"]').isDisabled(),
+    true,
+  );
+  await preserve.uncheck();
   const toggleSettings = await saved();
   assert.equal(toggleSettings.rows[0].icon, "microphone");
   assert.equal(toggleSettings.rows[0].disabled.icon, "headset");
@@ -314,6 +331,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
     () =>
       document.querySelector('[alt="offline preview"]').naturalWidth === 144,
   );
+  assert.equal(await preserve.isChecked(), false);
   assert.match(await offline.getAttribute("src"), /^data:image\/png/);
   assert.equal(await page.getByLabel("Show Offline text").isChecked(), false);
   assert.equal(toggleSettings.rows[0].behavior, undefined);

@@ -302,3 +302,11 @@ input::-webkit-color-swatch {
 .remove-upload:hover {
   background: #513436;
 }
+
+.preserve {
+  margin: 6px 0;
+}
+input[type="color"]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
