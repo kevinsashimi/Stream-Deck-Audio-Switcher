@@ -158,7 +158,8 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   );
   await page.waitForSelector('[title="Custom image"]');
   const preserve = page.getByLabel("Preserve original image colors");
-  assert.equal(await preserve.isChecked(), true);
+  assert.equal(await preserve.isChecked(), false);
+  await preserve.check();
   assert.equal(await page.locator("input[type=color]:disabled").count(), 2);
   assert.equal(await page.locator("input[type=color]:enabled").count(), 2);
   for (const type of ["paste", "drop"]) {
@@ -313,7 +314,8 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
       readFileSync(dir + "/brand.png").toString("base64"),
   );
   await page.waitForSelector('[title="Custom image"]');
-  assert.equal(await preserve.isChecked(), true);
+  assert.equal(await preserve.isChecked(), false);
+  await preserve.check();
   assert.equal(
     await page.locator('[title="offline icon tint"]').isDisabled(),
     true,
@@ -375,5 +377,35 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await removeUpload.click();
   assert.equal((await saved()).rows[0].icon, "microphone");
   assert.ok(!JSON.stringify(await saved()).includes("data:image"));
+  await open(
+    {
+      rows: [
+        {
+          ...legacy,
+          on: "#ffffff",
+          onBg: "#6ee7c2",
+          paletteVersion: 2,
+          preserveColors: false,
+        },
+      ],
+    },
+    "toggle",
+  );
+  const tint = page.locator('[title="on icon tint"]');
+  const bg = page.locator('[title="on background"]');
+  assert.equal(await preserve.isChecked(), false);
+  assert.equal(await tint.inputValue(), "#ffe073");
+  assert.equal(await bg.inputValue(), "#392a09");
+  await preserve.check();
+  await open(await saved(), "toggle");
+  assert.equal(await preserve.isChecked(), true);
+  await choose(legacy.custom);
+  await page.waitForFunction(() => sent.some((e) => e.event === "setSettings"));
+  assert.equal(await preserve.isChecked(), false);
+  await page.click('[title="Reset on colors"]');
+  assert.equal(await tint.inputValue(), "#ffe073");
+  await page.click('[title="speaker"]');
+  assert.equal(await tint.inputValue(), "#392a09");
+  assert.equal(await bg.inputValue(), "#ffe073");
   assert.deepEqual(errors, []);
 });

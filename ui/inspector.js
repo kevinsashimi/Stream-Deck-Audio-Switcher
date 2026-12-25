@@ -16,6 +16,7 @@ import {
   palette,
   imagePalette,
   toggleColors,
+  uploadColors,
 } from "./model.js";
 const main = document.querySelector("main"),
   statusLine = document.querySelector("#status"),
@@ -224,7 +225,7 @@ async function decodeIcon(data, row) {
   }
   if (!ownsArtwork(row)) return;
   selectUpload(row);
-  Object.assign(row, { centered: true, custom, preserveColors: true });
+  Object.assign(row, { centered: true, custom, preserveColors: false });
   try {
     change();
   } catch {
@@ -266,7 +267,7 @@ function appearance(article, deviceRow) {
   const selectedIcon = row.icon || deviceRow.icon;
   const looks = article.querySelector(".looks");
   const previews = new Map();
-  const preserve = selectedIcon === "custom" && row.preserveColors !== false;
+  const preserve = selectedIcon === "custom" && row.preserveColors === true;
   if (selectedIcon === "custom") {
     const label = document.createElement("label");
     label.className = "caption preserve";
@@ -373,9 +374,19 @@ function appearance(article, deviceRow) {
     if (selected) importIcon(selected, row);
   };
   for (const mode of toggle ? [editing] : ["on", "off"]) {
-    const values = mode === "offline" ? row : deviceRow;
-    const defaults =
-      mode === "offline" ? offlineColors : toggle ? toggleColors : colors;
+    const photo = toggle && mode === "on" && selectedIcon === "custom";
+    const values = photo
+      ? deviceRow.uploadColors
+      : mode === "offline"
+        ? row
+        : deviceRow;
+    const defaults = photo
+      ? uploadColors
+      : mode === "offline"
+        ? offlineColors
+        : toggle
+          ? toggleColors
+          : colors;
     const prefix = mode === "offline" ? "off" : mode;
     const box = document.createElement("div");
     box.className = "look";

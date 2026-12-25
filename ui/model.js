@@ -38,7 +38,7 @@ export function palette(row, active) {
 }
 export function imagePalette(row, active) {
   const [ink, bg] = palette(row, active);
-  return [row.preserveColors === false ? ink : "#ffffff", bg];
+  return [row.preserveColors === true ? "#ffffff" : ink, bg];
 }
 export function glyph(icon, ink) {
   if (!Object.hasOwn(paths, icon)) icon = "speaker";
@@ -82,17 +82,30 @@ export function plan(rows, devices, last) {
 export const toggleId = "com.kevinsashimi.audio.toggle";
 export const holdMs = 750;
 export const toggleColors = { ...colors, on: "#392a09", onBg: "#ffe073" };
+export const uploadColors = { on: toggleColors.onBg, onBg: toggleColors.on };
 export const offlineColors = { off: "#ffba65", offBg: "#241e19" };
 export function artwork(row, mode) {
   return mode === "offline" ? row.offline : mode === "off" ? row.disabled : row;
 }
 export function toggleRow(saved) {
   const { behavior, ...row } = saved ?? {};
-  // Only migrate the exact previous default pair.
-  if (!row.paletteVersion && row.on === colors.on && row.onBg === colors.onBg) {
+  // Old builds shared the Enabled palette between glyphs and photos.
+  const legacyUpload = row.custom && !row.uploadColors;
+  const mint = row.onBg?.toLowerCase() === colors.onBg;
+  const whiteMint = legacyUpload && mint && row.on?.toLowerCase() === "#ffffff";
+  if (whiteMint || (!row.paletteVersion && mint && row.on === colors.on)) {
     delete row.on;
     delete row.onBg;
   }
+  const previous =
+    legacyUpload &&
+    row.icon === "custom" &&
+    row.on &&
+    row.onBg &&
+    !(row.on === toggleColors.on && row.onBg === toggleColors.onBg)
+      ? { on: row.on, onBg: row.onBg }
+      : {};
+  if (legacyUpload && !previous.on) row.preserveColors = false;
   return {
     uid: "toggle",
     flow: "output",
@@ -103,6 +116,7 @@ export function toggleRow(saved) {
     ...toggleColors,
     paletteVersion: 2,
     ...row,
+    uploadColors: { ...uploadColors, ...previous, ...row.uploadColors },
     disabled: { ...row.disabled },
     offline: {
       ...offlineColors,
@@ -116,13 +130,14 @@ export function toggleRow(saved) {
 export function toggleLook(row, mode) {
   const override = artwork(row, mode);
   const art = override?.icon ? override : row;
+  const enabled = row.icon === "custom" ? row.uploadColors : row;
   return {
     icon: art.icon,
     custom: art.custom,
     centered: art.centered,
     preserveColors: override.preserveColors,
-    on: row.on,
-    onBg: row.onBg,
+    on: enabled.on,
+    onBg: enabled.onBg,
     off: mode === "offline" ? row.offline.off : row.off,
     offBg: mode === "offline" ? row.offline.offBg : row.offBg,
     slash: mode === "off" && row.slash,

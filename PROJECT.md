@@ -19,13 +19,15 @@ Public repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
 Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. The owner authorized merging completed plugin releases into main, updating the README and releasing installers on GitHub from v1.6.1.0 onward. See GitHub Releases for published installers. No deployment.
 
-Version 1.9.0.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is excluded from main. GitHub blocked direct release asset uploads, so the release tag includes the verified installer under dist/.
+Version 1.9.1.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is excluded from main. GitHub blocked direct release asset uploads, so the release tag includes the verified installer under dist/.
 
 ## Decisions
 
 For Switch Audio Device, On means the Windows multimedia default, independent of mute. Paired rows require both defaults. Mixed lists advance from the last selected row while it remains active, falling back to the first active row on appearance or deselection. The plugin polls visible keys every 1.5 seconds and serializes presses across keys. Explicitly selected flows set all three Windows roles. Default writes use undocumented IPolicyConfig and paired writes are sequential.
 
 ## Cloud validation
+
+- Version 1.9.1.0 on feature/audio-switcher separates Enabled upload and built-in palettes. Preservation is opt-in on new uploads. Chromium checked white-on-mint migration, reset, opt-in persistence and replacement uploads. Windows hardware checks and local sync pending.
 
 - Version 1.9.0.0 on feature/audio-switcher preserves uploaded colors by default and gives Toggle a yellow Enabled palette. Tested transparency, independent inherited state tints, inspector persistence and migration from mint. Physical hardware and local sync pending.
 
@@ -57,7 +59,7 @@ For Switch Audio Device, On means the Windows multimedia default, independent of
 
 - Version 1.0.1.0 centers built-in and uploaded artwork and replaces the volume glyph with a speaker cabinet. Raster checks confirmed all four built-in icons center within one pixel in both states.
 
-- Passed npm ci, npm run build, npm test (28 passed, none skipped), npm run validate and npm run pack. Both CLI commands used --no-update-check. All seventeen installer files passed ZIP integrity checks.
+- Passed npm ci, npm run build, npm test (29 passed, none skipped), npm run validate and npm run pack. Both CLI commands used --no-update-check. All seventeen installer files passed ZIP integrity checks.
 - Synthetic tests cover direct selection, order, wrapping, unavailable devices, reconnects, mixed defaults, mic pairing, Unicode labels, isolated directions, glyphs and custom PNG tinting. A mock Stream Deck host exercised the bundled SDK, two keys, settings events, rapid presses, external changes and failure alerts.
 - Chromium checked inspector layout at 260, 280, 320 and 360 px with long names, plus settings round trips, upload, color reset, reordering and removal. No real audio defaults changed.
 

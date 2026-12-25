@@ -211,15 +211,36 @@ test("preserve colors bypasses tint while retaining backgrounds and independent 
       .data.subarray(0, 8)
       .toString("hex");
   assert.equal(row.on, "#392a09");
-  assert.equal(pixels("on"), "2080f0ffffe073ff");
+  assert.equal(pixels("on"), "20706cff392a09ff");
+  row.preserveColors = true;
+  row.disabled.preserveColors = true;
+  row.offline.preserveColors = true;
+  assert.equal(pixels("on"), "2080f0ff392a09ff");
   assert.equal(pixels("off"), "2080f0ff1b222cff");
   assert.equal(pixels("offline"), "2080f0ff241e19ff");
   row.disabled.preserveColors = false;
   assert.notEqual(pixels("off"), "2080f0ff1b222cff");
-  assert.equal(pixels("on"), "2080f0ffffe073ff");
+  assert.equal(pixels("on"), "2080f0ff392a09ff");
   assert.equal(toggleRow({ on: "#123456", onBg: "#6ee7c2" }).on, "#123456");
   assert.equal(
     toggleRow({ ...row, on: "#102622", onBg: "#6ee7c2" }).onBg,
     "#6ee7c2",
+  );
+});
+
+test("previous automatically preserved Toggle uploads start tinted once", () => {
+  const row = toggleRow({
+    icon: "custom",
+    custom: "sample",
+    on: "#392a09",
+    onBg: "#ffe073",
+    paletteVersion: 2,
+    preserveColors: true,
+  });
+  assert.equal(row.preserveColors, false);
+  assert.equal(toggleLook(row, "on").on, "#ffe073");
+  assert.equal(
+    toggleRow({ ...row, preserveColors: true }).preserveColors,
+    true,
   );
 });
