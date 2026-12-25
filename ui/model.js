@@ -82,7 +82,7 @@ export function plan(rows, devices, last) {
 export const toggleId = "com.kevinsashimi.audio.toggle";
 export const holdMs = 750;
 export const toggleColors = { ...colors, on: "#392a09", onBg: "#ffe073" };
-export const uploadColors = { on: toggleColors.onBg, onBg: toggleColors.on };
+export const uploadColors = { on: "#56ff78", onBg: "#07391e" };
 export const offlineColors = { off: "#ffba65", offBg: "#241e19" };
 export function artwork(row, mode) {
   return mode === "offline" ? row.offline : mode === "off" ? row.disabled : row;
@@ -106,6 +106,13 @@ export function toggleRow(saved) {
       ? { on: row.on, onBg: row.onBg }
       : {};
   if (legacyUpload && !previous.on) row.preserveColors = false;
+  const upload = { ...uploadColors, ...previous, ...row.uploadColors };
+  if (
+    row.paletteVersion !== 3 &&
+    upload.on === "#ffe073" &&
+    upload.onBg === "#392a09"
+  )
+    Object.assign(upload, uploadColors);
   return {
     uid: "toggle",
     flow: "output",
@@ -114,9 +121,10 @@ export function toggleRow(saved) {
     slash: true,
     includeMic: true,
     ...toggleColors,
-    paletteVersion: 2,
+    showStatus: true,
     ...row,
-    uploadColors: { ...uploadColors, ...previous, ...row.uploadColors },
+    paletteVersion: 3,
+    uploadColors: upload,
     disabled: { ...row.disabled },
     offline: {
       ...offlineColors,
@@ -136,6 +144,11 @@ export function toggleLook(row, mode) {
     custom: art.custom,
     centered: art.centered,
     preserveColors: override.preserveColors,
+    enabledRim:
+      mode === "on" &&
+      !row.preserveColors &&
+      enabled.on === uploadColors.on &&
+      enabled.onBg === uploadColors.onBg,
     on: enabled.on,
     onBg: enabled.onBg,
     off: mode === "offline" ? row.offline.off : row.off,
@@ -176,4 +189,19 @@ export function associatedMic(output, devices) {
     (d) => d.flow === "input" && d.bluetoothGroup === output.bluetoothGroup,
   );
   if (matches.length === 1) return matches[0];
+}
+
+// A thin status rim stays visible even when a photo covers the background.
+export function enabledRim(data) {
+  const green = uploadColors.on
+    .slice(1)
+    .match(/../g)
+    .map((x) => parseInt(x, 16));
+  for (let y = 0; y < 144; y++)
+    for (let x = 0; x < 144; x++) {
+      if (x >= 4 && x < 140 && y >= 4 && y < 140) continue;
+      const i = (144 * y + x) * 4;
+      data.set(green, i);
+      data[i + 3] = 255;
+    }
 }

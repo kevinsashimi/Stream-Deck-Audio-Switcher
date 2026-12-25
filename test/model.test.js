@@ -192,7 +192,7 @@ test("legacy custom artwork follows Enabled while Offline stays independent of t
 test("preserve colors bypasses tint while retaining backgrounds and independent state preferences", () => {
   const png = new PNG({ width: 144, height: 144 });
   png.data.fill(0);
-  png.data.set([32, 128, 240, 255]);
+  png.data.set([32, 128, 240, 255], 4 * (144 * 10 + 10));
   const row = toggleRow({
     icon: "custom",
     custom: "data:image/png;base64," + PNG.sync.write(png).toString("base64"),
@@ -208,19 +208,19 @@ test("preserve colors bypasses tint while retaining backgrounds and independent 
           "base64",
         ),
       )
-      .data.subarray(0, 8)
+      .data.subarray(4 * (144 * 10 + 10), 4 * (144 * 10 + 10) + 8)
       .toString("hex");
   assert.equal(row.on, "#392a09");
-  assert.equal(pixels("on"), "20706cff392a09ff");
+  assert.equal(pixels("on"), "0b8071ff07391eff");
   row.preserveColors = true;
   row.disabled.preserveColors = true;
   row.offline.preserveColors = true;
-  assert.equal(pixels("on"), "2080f0ff392a09ff");
+  assert.equal(pixels("on"), "2080f0ff07391eff");
   assert.equal(pixels("off"), "2080f0ff1b222cff");
   assert.equal(pixels("offline"), "2080f0ff241e19ff");
   row.disabled.preserveColors = false;
   assert.notEqual(pixels("off"), "2080f0ff1b222cff");
-  assert.equal(pixels("on"), "2080f0ff392a09ff");
+  assert.equal(pixels("on"), "2080f0ff07391eff");
   assert.equal(toggleRow({ on: "#123456", onBg: "#6ee7c2" }).on, "#123456");
   assert.equal(
     toggleRow({ ...row, on: "#102622", onBg: "#6ee7c2" }).onBg,
@@ -238,9 +238,41 @@ test("previous automatically preserved Toggle uploads start tinted once", () => 
     preserveColors: true,
   });
   assert.equal(row.preserveColors, false);
-  assert.equal(toggleLook(row, "on").on, "#ffe073");
+  assert.equal(toggleLook(row, "on").on, "#56ff78");
   assert.equal(
     toggleRow({ ...row, preserveColors: true }).preserveColors,
     true,
   );
+});
+
+test("opaque uploads migrate to a green Enabled rim once and honor custom colors and text choices", () => {
+  const png = new PNG({ width: 144, height: 144 });
+  png.data.fill(255);
+  const old = { on: "#ffe073", onBg: "#392a09" };
+  const row = toggleRow({
+    paletteVersion: 2,
+    icon: "custom",
+    custom: "data:image/png;base64," + PNG.sync.write(png).toString("base64"),
+    centered: true,
+    uploadColors: old,
+  });
+  assert.equal(row.showStatus, true);
+  const edge = (mode) =>
+    PNG.sync
+      .read(
+        Buffer.from(
+          render(toggleLook(row, mode), mode === "on").split(",")[1],
+          "base64",
+        ),
+      )
+      .data.subarray(0, 4)
+      .toString("hex");
+  assert.equal(edge("on"), "56ff78ff");
+  assert.equal(edge("off"), "939ea9ff");
+  assert.equal(edge("offline"), "ffba65ff");
+  row.preserveColors = true;
+  assert.equal(edge("on"), "ffffffff");
+  const chosen = toggleRow({ ...row, uploadColors: old, showStatus: false });
+  assert.deepEqual(chosen.uploadColors, old);
+  assert.equal(chosen.showStatus, false);
 });

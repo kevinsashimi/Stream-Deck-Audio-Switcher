@@ -194,6 +194,10 @@ test(
     writeFileSync(disabledFile, "");
     send("willAppear", "toggle", {}, toggle);
     const enabled = (await receive("setImage", "toggle")).payload.image;
+    assert.equal(
+      (await receive("setTitle", "toggle")).payload.title,
+      "Enabled",
+    );
     send("keyDown", "toggle", {}, toggle);
     send("keyUp", "toggle", {}, toggle);
     const restored = (await receive("setSettings", "toggle")).payload;

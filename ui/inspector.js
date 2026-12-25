@@ -8,6 +8,7 @@ import {
   toggleTarget,
   associatedMic,
   disabledSlash,
+  enabledRim,
   glyph,
   paths,
   colors,
@@ -175,9 +176,10 @@ async function preview(row, on, img) {
   ctx.globalCompositeOperation = "destination-over";
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 144, 144);
-  if (!on && row.slash) {
+  if (row.enabledRim || (!on && row.slash)) {
     const composite = ctx.getImageData(0, 0, 144, 144);
-    disabledSlash(composite.data, ...palette(row, on));
+    if (row.enabledRim) enabledRim(composite.data);
+    else disabledSlash(composite.data, ...palette(row, on));
     ctx.putImageData(composite, 0, 0);
   }
   img.src = ctx.canvas.toDataURL();

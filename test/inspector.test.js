@@ -266,12 +266,16 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
     await page.locator('[title="on background"]').inputValue(),
     "#ffe073",
   );
+  const enabledText = page.getByLabel("Show Enabled text");
+  assert.equal(await enabledText.isChecked(), true);
+  await enabledText.uncheck();
   const include = page.getByLabel("Include associated microphone");
   assert.equal(await include.isChecked(), true);
   assert.equal(await page.getByText("Mic: Mic · Disabled").count(), 1);
   await include.uncheck();
   assert.equal((await saved()).rows[0].includeMic, false);
   await open(await saved(), "toggle");
+  assert.equal(await enabledText.isChecked(), false);
   assert.equal(await include.isChecked(), false);
   assert.match(await page.locator("#status").textContent(), /^Enabled/);
   await page.selectOption("[aria-label=Direction]", "input");
@@ -394,8 +398,8 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   const tint = page.locator('[title="on icon tint"]');
   const bg = page.locator('[title="on background"]');
   assert.equal(await preserve.isChecked(), false);
-  assert.equal(await tint.inputValue(), "#ffe073");
-  assert.equal(await bg.inputValue(), "#392a09");
+  assert.equal(await tint.inputValue(), "#56ff78");
+  assert.equal(await bg.inputValue(), "#07391e");
   await preserve.check();
   await open(await saved(), "toggle");
   assert.equal(await preserve.isChecked(), true);
@@ -403,7 +407,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await page.waitForFunction(() => sent.some((e) => e.event === "setSettings"));
   assert.equal(await preserve.isChecked(), false);
   await page.click('[title="Reset on colors"]');
-  assert.equal(await tint.inputValue(), "#ffe073");
+  assert.equal(await tint.inputValue(), "#56ff78");
   await page.click('[title="speaker"]');
   assert.equal(await tint.inputValue(), "#392a09");
   assert.equal(await bg.inputValue(), "#ffe073");
