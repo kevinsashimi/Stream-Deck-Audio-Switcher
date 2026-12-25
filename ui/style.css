@@ -291,3 +291,14 @@ input::-webkit-color-swatch {
   font-size: 12px;
   gap: 7px;
 }
+
+.remove-upload {
+  width: 100%;
+  margin: 0 0 8px;
+  color: #ffb9af;
+  background: #392d2e;
+  border-color: #664043;
+}
+.remove-upload:hover {
+  background: #513436;
+}

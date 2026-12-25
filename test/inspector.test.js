@@ -235,6 +235,19 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
     await page.locator("section:visible [type=checkbox]").isChecked(),
     false,
   );
+  const removeUpload = page.getByRole("button", {
+    name: "Remove uploaded icon",
+  });
+  await removeUpload.click();
+  const removed = await saved();
+  assert.equal(removed.rows[1].icon, "earbuds");
+  assert.equal(removed.rows[1].custom, undefined);
+  assert.equal(removed.rows[1].centered, undefined);
+  assert.deepEqual(removed.rows[0], settings.rows[0]);
+  await open(removed);
+  await page.locator(".summary").last().click();
+  assert.equal(await removeUpload.count(), 0);
+  assert.equal(await page.locator('[title="Custom image"]').count(), 0);
   await page.locator(".remove").first().click();
   assert.equal((await saved()).rows.length, 1);
   await page.setViewportSize({ width: 260, height: 520 });
@@ -309,5 +322,40 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
     await page.evaluate(() => document.body.scrollWidth <= innerWidth),
     true,
   );
+  await removeUpload.click();
+  const cleared = (await saved()).rows[0];
+  assert.equal(cleared.offline.icon, "earbuds");
+  assert.equal(cleared.offline.custom, undefined);
+  assert.deepEqual(cleared.disabled, toggleSettings.rows[0].disabled);
+  assert.equal(cleared.icon, "microphone");
+  const legacy = {
+    icon: "custom",
+    custom: toggleSettings.rows[0].offline.custom,
+  };
+  await open(
+    {
+      rows: [
+        {
+          ...legacy,
+          flow: "input",
+          disabled: { ...legacy },
+          offline: { ...legacy },
+        },
+      ],
+    },
+    "toggle",
+  );
+  await page.click('[aria-label="Disabled"]');
+  await removeUpload.click();
+  assert.equal((await saved()).rows[0].disabled.icon, undefined);
+  assert.equal((await saved()).rows[0].custom, legacy.custom);
+  await page.click('[aria-label="Offline"]');
+  await page.click('[title="laptop"]');
+  await removeUpload.click();
+  assert.equal((await saved()).rows[0].offline.icon, "laptop");
+  await page.click('[aria-label="Enabled"]');
+  await removeUpload.click();
+  assert.equal((await saved()).rows[0].icon, "microphone");
+  assert.ok(!JSON.stringify(await saved()).includes("data:image"));
   assert.deepEqual(errors, []);
 });

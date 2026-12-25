@@ -15,17 +15,19 @@ Use stable endpoint IDs, a Windows audio adapter, testable cycling logic, and an
 
 Cloud reference `6b2d7607-5014-83ee-803e-286a21fde0b1`
 
-Private repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
+Public repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
-Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. The owner authorized merging completed plugin releases into main, updating the README and releasing installers on private GitHub from v1.6.1.0 onward. See GitHub Releases for published installers. No deployment.
+Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. The owner authorized merging completed plugin releases into main, updating the README and releasing installers on GitHub from v1.6.1.0 onward. See GitHub Releases for published installers. No deployment.
 
-Version 1.7.0.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is excluded from main. GitHub blocked direct release asset uploads, so the release tag includes the verified installer under dist/.
+Version 1.8.0.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is excluded from main. GitHub blocked direct release asset uploads, so the release tag includes the verified installer under dist/.
 
 ## Decisions
 
 For Switch Audio Device, On means the Windows multimedia default, independent of mute. Paired rows require both defaults. Mixed lists advance from the last selected row while it remains active, falling back to the first active row on appearance or deselection. The plugin polls visible keys every 1.5 seconds and serializes presses across keys. Explicitly selected flows set all three Windows roles. Default writes use undocumented IPolicyConfig and paired writes are sequential.
 
 ## Cloud validation
+
+- Version 1.8.0.0 on feature/audio-switcher adds per-row and per-state upload removal. All 27 tests passed, including Chromium checks for persistence, older settings and independent selections. Validation, packaging and installer integrity passed. Windows hardware checks and local sync pending.
 
 - Version 1.7.0.0 adds seven icons and a responsive picker. All 27 tests passed, including centering all 12 glyphs, selecting each new icon at 260 px and restoring selections. Stream Deck validation, packaging and installer integrity checks passed. Windows hardware checks and local sync remain pending.
 

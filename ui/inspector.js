@@ -221,7 +221,8 @@ async function decodeIcon(data, row) {
     return;
   }
   if (!ownsArtwork(row)) return;
-  Object.assign(row, { centered: true, custom, icon: "custom" });
+  selectUpload(row);
+  Object.assign(row, { centered: true, custom });
   if (row.on === colors.on) row.on = "#ffffff";
   if (toggle && row === rows[0].offline && row.off === offlineColors.off)
     row.off = "#ffffff";
@@ -244,6 +245,24 @@ document.addEventListener("paste", (event) => {
     importIcon(image, artwork(row, editing));
   }
 });
+function selectUpload(row) {
+  if (row.icon !== "custom") row.previousIcon = row.icon;
+  row.icon = "custom";
+}
+
+function removeUpload(row, deviceRow) {
+  if (row.icon === "custom") {
+    if (Object.hasOwn(paths, row.previousIcon)) row.icon = row.previousIcon;
+    else if (row === deviceRow)
+      row.icon = deviceRow.flow === "input" ? "microphone" : "speaker";
+    else delete row.icon; // Resume following Enabled.
+  }
+  delete row.previousIcon;
+  delete row.custom;
+  delete row.centered;
+  change();
+}
+
 function appearance(article, deviceRow) {
   const row = artwork(deviceRow, editing);
   const selectedIcon = row.icon || deviceRow.icon;
@@ -317,10 +336,16 @@ function appearance(article, deviceRow) {
     image.src = row.custom;
     custom.append(image);
     custom.onclick = () => {
-      row.icon = "custom";
+      selectUpload(row);
       change();
     };
     tiles.append(custom);
+    const remove = document.createElement("button");
+    remove.className = "remove-upload";
+    remove.textContent = "Remove uploaded icon";
+    remove.disabled = pendingPicker?.row === row;
+    remove.onclick = () => removeUpload(row, deviceRow);
+    tiles.after(remove);
   }
 
   const upload = document.createElement("button");
