@@ -230,7 +230,7 @@ async function decodeIcon(data, row) {
   }
   if (!ownsArtwork(row)) return;
   selectUpload(row);
-  Object.assign(row, { centered: true, custom, preserveColors: false });
+  Object.assign(row, { centered: true, custom, preserveColors: !toggle });
   try {
     change();
   } catch {

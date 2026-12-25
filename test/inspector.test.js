@@ -158,11 +158,11 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   );
   await page.waitForSelector('[title="Custom image"]');
   const preserve = page.getByLabel("Preserve original image colors");
-  assert.equal(await preserve.isChecked(), false);
-  await preserve.check();
+  assert.equal(await preserve.isChecked(), true);
   assert.equal(await page.locator("input[type=color]:disabled").count(), 2);
   assert.equal(await page.locator("input[type=color]:enabled").count(), 2);
   for (const type of ["paste", "drop"]) {
+    await preserve.uncheck();
     const before = (await saved()).rows[0].custom;
     await page.evaluate(async (type) => {
       const c = document.createElement("canvas");
@@ -184,6 +184,8 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
       (before) => sent.at(-1).payload.rows[0].custom !== before,
       before,
     );
+    assert.equal(await preserve.isChecked(), true);
+    assert.equal((await saved()).rows[0].preserveColors, true);
   }
   await preserve.uncheck();
   await page

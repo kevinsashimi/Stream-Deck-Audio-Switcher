@@ -19,13 +19,15 @@ Public repository https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher
 
 Branch `feature/audio-switcher` started at `main` commit `0bb48bc`. The owner authorized merging completed plugin releases into main, updating the README and releasing installers on GitHub from v1.6.1.0 onward. See GitHub Releases for published installers. No deployment.
 
-Version 1.10.0.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is excluded from main. GitHub blocked direct release asset uploads, so the release tag includes the verified installer under dist/.
+Version 1.10.1.0 includes four keypad actions, per-key inspector, original artwork, custom PNG rendering and a bundled x64 Windows Core Audio helper. The Windows target is 10/11 x64 with Stream Deck 7.1+. The installer is excluded from main. GitHub blocked direct release asset uploads, so the release tag includes the verified installer under dist/.
 
 ## Decisions
 
 For Switch Audio Device, On means the Windows multimedia default, independent of mute. Paired rows require both defaults. Mixed lists advance from the last selected row while it remains active, falling back to the first active row on appearance or deselection. The plugin polls visible keys every 1.5 seconds and serializes presses across keys. Explicitly selected flows set all three Windows roles. Default writes use undocumented IPolicyConfig and paired writes are sequential.
 
 ## Cloud validation
+
+- Version 1.10.1.0 on feature/audio-switcher preserves colors by default for new Switch uploads. Off remains useful when no row matches. Verified picker, paste, drop and saved opt-out in the inspector. Build, 31 simulated tests, validation, pack and archive checks passed. Local sync and Windows hardware checks pending.
 
 - Version 1.10.0.0 on feature/audio-switcher adds four Toggle presets. New keys use Ice Blue with all status labels off. Saved choices persist. Verified all palettes at 260 px, custom edits, uploads and settings round trips with simulated devices. Local sync pending. Verify upgrades and real key appearance on Windows hardware after installation.
 

@@ -4,15 +4,15 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **New in v1.10.0.0** — Choose from four color presets on Toggle Audio Device. New keys start with status text off. Toggle Audio Device includes the matching Bluetooth microphone by default on new and existing output keys. Check the mic name before pressing the key.
+> **New in v1.10.1.0** — Switch Audio Device now preserves original colors when you upload or replace an icon. Existing images keep their saved settings.
 
-**[Download the v1.10.0.0 Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.10.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
+**[Download the v1.10.1.0 Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.10.1.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
 ## Install on Windows
 
 You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The app provides Node.js and the plugin bundles both Windows helpers. No separate audio utility is required.
 
-1. Use the download link above or open the [v1.10.0.0 release](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases/tag/v1.10.0.0) and follow the installer link. If GitHub displays a file page, choose **Download raw file**.
+1. Use the download link above or open the [v1.10.1.0 release](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases/tag/v1.10.1.0) and follow the installer link. If GitHub displays a file page, choose **Download raw file**.
 2. Open Stream Deck, double-click **com.kevinsashimi.audio.streamDeckPlugin** and confirm installation. This build is unsigned. Follow your organization's software policy.
 3. Find **Audio Device Switcher** in the actions sidebar. Drag an action onto an empty keypad key.
 
@@ -113,7 +113,7 @@ The seven icons shown in mint were added in v1.7.0.0. On **Switch Audio Device**
 
 - **Show name** controls the label for each row. Type a short alias like *Desk* or *Calls*, or clear it to use the Windows name. A single row hides its name by default. Multiple rows show it. Aliases only affect Stream Deck.
 - **Artwork** — Select any of the 12 tiles to preview it. The **＋** beside the icons opens a Windows file picker for PNG, JPEG or WebP. You can also drop a file onto the expanded row or paste an image with **Ctrl+V**. Turn off **Show name** if the artwork already contains text.
-- **Preserve original image colors** starts unchecked for new uploads. It disables tint without erasing your saved color. BG remains available and shows through transparent areas. A solid image fills the key. Uncheck it to use your saved tint. Switch uses one checkbox per row, and Toggle lets you choose separately for Enabled, Disabled and Offline, even when they share an image.
+- **Preserve original image colors** starts checked for new Switch uploads and unchecked for Toggle uploads. It disables tint without erasing your saved color. BG remains available and shows through transparent areas. A solid image fills the key. Uncheck it to use your saved tint. Switch uses one checkbox per row, and Toggle lets you choose separately for Enabled, Disabled and Offline, even when they share an image.
 - **Custom colors** can be reset with **↺** in Custom mode. This restores the legacy colors, including green for Enabled uploads. Choose Ice Blue to match a new Toggle key. Switch keeps its mint background.
 - **Remove uploaded icon** appears below the tiles when a row or state has its own upload. This clears the saved copy and leaves the original file on disk. A selected upload reverts to the previous built-in icon when available. Older uploads fall back to the speaker or microphone. Disabled and Offline follow Enabled when they have no previous icon. To remove an inherited upload, select Enabled first.
 - **On / Off** — Set the icon tint and background (**BG**) separately for each state. Watch the two previews as you edit. Use **↺** to reset a state.
