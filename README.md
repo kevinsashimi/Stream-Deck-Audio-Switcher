@@ -4,15 +4,15 @@
 
 Move a game from your speakers to your headphones, bring the headset mic along for a call, or switch back to your desk with one Stream Deck key. The key follows the Windows default even when you change it outside Stream Deck.
 
-> **New in v1.9.2.0** — Toggle Audio Device now shows **Enabled** by default. Uploaded icons use a bright green tint and border when enabled. Toggle Audio Device includes the matching Bluetooth microphone by default on new and existing output keys. Check the mic name before pressing the key.
+> **New in v1.10.0.0** — Choose from four color presets on Toggle Audio Device. New keys start with status text off. Toggle Audio Device includes the matching Bluetooth microphone by default on new and existing output keys. Check the mic name before pressing the key.
 
-**[Download the v1.9.2.0 Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.9.2.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
+**[Download the v1.10.0.0 Windows installer](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/blob/v1.10.0.0/dist/com.kevinsashimi.audio.streamDeckPlugin?raw=true)** · [All releases](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases) · [Troubleshooting](#troubleshooting) · [Build from source](#rebuild-and-test)
 
 ## Install on Windows
 
 You need **Windows 10 or 11 x64** and **Elgato Stream Deck 7.1 or later**. The app provides Node.js and the plugin bundles both Windows helpers. No separate audio utility is required.
 
-1. Use the download link above or open the [v1.9.2.0 release](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases/tag/v1.9.2.0) and follow the installer link. If GitHub displays a file page, choose **Download raw file**.
+1. Use the download link above or open the [v1.10.0.0 release](https://github.com/kevinsashimi/Stream-Deck-Audio-Switcher/releases/tag/v1.10.0.0) and follow the installer link. If GitHub displays a file page, choose **Download raw file**.
 2. Open Stream Deck, double-click **com.kevinsashimi.audio.streamDeckPlugin** and confirm installation. This build is unsigned. Follow your organization's software policy.
 3. Find **Audio Device Switcher** in the actions sidebar. Drag an action onto an empty keypad key.
 
@@ -54,14 +54,24 @@ The plugin matches one recording endpoint in the same Windows Bluetooth device c
 
 **Follow Windows default** remembers which endpoint it disconnected or disabled, including across key reloads. Once that endpoint is active again the key resumes following Windows. Re-enabling a device does not force Windows to make it the default. Use **Switch Audio Device** for that. The two keys can sit side by side.
 
+### Color presets
+
+Select a **Toggle Audio Device** key and open **Color preset** above the three previews. Choose **Ice Blue** (the default for new keys), **Soft Mint**, **Lavender** or **Warm Gold**. Each uses a muted shade for Disabled and amber for Offline.
+
+![Four Toggle palettes with Enabled, Disabled and Offline previews](docs/presets.svg)
+
+Existing keys keep their saved colors and label choices. Try a preset and select **Custom** to return to your colors. Editing a preset color copies the palette to Custom and replaces your previous custom colors. For uploaded artwork, uncheck **Preserve original image colors** to see the tint.
+
+**Show Enabled text**, **Show Disabled text** and **Show Offline text** are all unchecked on new keys. Select a state to turn its label on independently.
+
 ### Change the Offline icon
 
 1. Select your **Toggle Audio Device** key and click the **Offline** preview.
 2. Pick a built-in icon or click **＋** to upload an image. You can also drop or paste an image while Offline is selected.
 3. Adjust **Icon** and **BG** for this state. Check **Preserve original image colors** to bypass the tint. The reset arrow restores the state’s default colors.
-4. Uncheck **Show Offline text** for artwork without a caption.
+4. Check **Show Offline text** if you want a caption.
 
-**Disabled** and **Offline** follow the **Enabled** icon until you choose separate artwork. Select **Use Enabled icon** to link them again. Each state keeps its own colors and optional status text. Status text takes priority over the device name. Uncheck **Show Enabled text** to hide the default Enabled label. An existing choice to hide it is respected. The optional slash applies only to Disabled.
+**Disabled** and **Offline** follow the **Enabled** icon until you choose separate artwork. Select **Use Enabled icon** to link them again. Each state keeps its own colors and optional status text. Status text takes priority over the device name. The optional slash applies only to Disabled.
 
 Offline appears when the endpoint is disconnected or missing. The rotating ring takes over during reconnection. If Windows returns an unknown state or an audio error, the key shows that warning.
 
@@ -104,7 +114,7 @@ The seven icons shown in mint were added in v1.7.0.0. On **Switch Audio Device**
 - **Show name** controls the label for each row. Type a short alias like *Desk* or *Calls*, or clear it to use the Windows name. A single row hides its name by default. Multiple rows show it. Aliases only affect Stream Deck.
 - **Artwork** — Select any of the 12 tiles to preview it. The **＋** beside the icons opens a Windows file picker for PNG, JPEG or WebP. You can also drop a file onto the expanded row or paste an image with **Ctrl+V**. Turn off **Show name** if the artwork already contains text.
 - **Preserve original image colors** starts unchecked for new uploads. It disables tint without erasing your saved color. BG remains available and shows through transparent areas. A solid image fills the key. Uncheck it to use your saved tint. Switch uses one checkbox per row, and Toggle lets you choose separately for Enabled, Disabled and Offline, even when they share an image.
-- **Enabled colors** default to espresso (`#392A09`) on Butter Yellow (`#FFE073`) for Toggle. Enabled uploads use bright green (`#56FF78`) on deep green (`#07391E`). A thin green border marks the default palette even on opaque images. Choosing custom colors or preserving original colors removes the border. The former yellow-on-espresso upload defaults update automatically. Other custom palettes stay in place. Use **↺** on Enabled to apply the new defaults. Switch keeps its mint background.
+- **Custom colors** can be reset with **↺** in Custom mode. This restores the legacy colors, including green for Enabled uploads. Choose Ice Blue to match a new Toggle key. Switch keeps its mint background.
 - **Remove uploaded icon** appears below the tiles when a row or state has its own upload. This clears the saved copy and leaves the original file on disk. A selected upload reverts to the previous built-in icon when available. Older uploads fall back to the speaker or microphone. Disabled and Offline follow Enabled when they have no previous icon. To remove an inherited upload, select Enabled first.
 - **On / Off** — Set the icon tint and background (**BG**) separately for each state. Watch the two previews as you edit. Use **↺** to reset a state.
 - **Saving** — Changes save per key in your Stream Deck profile. Leave the app’s own key image and title at their defaults so the plugin can update them. Profiles contain selected device IDs, labels and resized 144 × 144 artwork. Keep profile exports private.

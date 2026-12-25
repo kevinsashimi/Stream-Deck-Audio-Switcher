@@ -6,6 +6,7 @@ import {
   state,
   paths,
   toggleLook,
+  customizePreset,
   toggleTarget,
   toggleRow,
 } from "../ui/model.js";
@@ -256,7 +257,7 @@ test("opaque uploads migrate to a green Enabled rim once and honor custom colors
     centered: true,
     uploadColors: old,
   });
-  assert.equal(row.showStatus, true);
+  assert.equal(row.showStatus, false);
   const edge = (mode) =>
     PNG.sync
       .read(
@@ -275,4 +276,35 @@ test("opaque uploads migrate to a green Enabled rim once and honor custom colors
   const chosen = toggleRow({ ...row, uploadColors: old, showStatus: false });
   assert.deepEqual(chosen.uploadColors, old);
   assert.equal(chosen.showStatus, false);
+});
+
+test("presets cover all states without overwriting existing artwork or custom colors", () => {
+  const original = toggleRow({
+    icon: "custom",
+    custom: "image",
+    off: "#989898",
+    offline: { off: "#aaaaaa" },
+    showStatus: true,
+  });
+  const row = structuredClone(original);
+  for (const [preset, on, off] of [
+    ["Ice Blue", "#93c5fd", "#64748b"],
+    ["Soft Mint", "#83e3bd", "#60736d"],
+    ["Lavender", "#c4b5fd", "#716c85"],
+    ["Warm Gold", "#fcd782", "#827568"],
+  ]) {
+    row.preset = preset;
+    assert.equal(toggleLook(row, "on").on, on);
+    assert.equal(toggleLook(row, "on").enabledRim, false);
+    assert.equal(toggleLook(row, "off").off, off);
+    assert.equal(toggleLook(row, "offline").off, "#ffba65");
+  }
+  row.preset = "";
+  assert.deepEqual(row, original);
+  row.preset = "Soft Mint";
+  customizePreset(row);
+  assert.equal(row.uploadColors.on, "#83e3bd");
+  assert.equal(row.off, "#60736d");
+  assert.equal(row.custom, "image");
+  assert.equal(row.showStatus, true);
 });

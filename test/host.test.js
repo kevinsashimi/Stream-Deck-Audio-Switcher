@@ -194,10 +194,7 @@ test(
     writeFileSync(disabledFile, "");
     send("willAppear", "toggle", {}, toggle);
     const enabled = (await receive("setImage", "toggle")).payload.image;
-    assert.equal(
-      (await receive("setTitle", "toggle")).payload.title,
-      "Enabled",
-    );
+    assert.equal((await receive("setTitle", "toggle")).payload.title, "");
     send("keyDown", "toggle", {}, toggle);
     send("keyUp", "toggle", {}, toggle);
     const restored = (await receive("setSettings", "toggle")).payload;
@@ -223,12 +220,13 @@ test(
         {
           id: "b",
           flow: "output",
-          offline: { icon: "monitor", offBg: "#234567" },
+          offline: { icon: "monitor", offBg: "#234567", showStatus: true },
         },
       ],
     };
     send("willAppear", "wireless", wireless, toggle);
-    await receive("setImage", "wireless");
+    const wirelessEnabled = (await receive("setImage", "wireless")).payload
+      .image;
     send("keyDown", "wireless", wireless, toggle);
     const offlineImage = (await receive("setImage", "wireless")).payload.image;
     assert.match(
@@ -257,7 +255,9 @@ test(
       (await receive("setImage", "wireless")).payload.image,
       frame,
     );
-    while ((await receive("setImage", "wireless")).payload.image !== enabled) {}
+    while (
+      (await receive("setImage", "wireless")).payload.image !== wirelessEnabled
+    ) {}
     assert.equal(readFileSync(join(cwd, "attempts"), "utf8"), "b");
     send("willDisappear", "wireless", {}, toggle);
     external("blocked");

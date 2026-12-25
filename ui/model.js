@@ -84,6 +84,28 @@ export const holdMs = 750;
 export const toggleColors = { ...colors, on: "#392a09", onBg: "#ffe073" };
 export const uploadColors = { on: "#56ff78", onBg: "#07391e" };
 export const offlineColors = { off: "#ffba65", offBg: "#241e19" };
+export const presets = {
+  "Ice Blue": { on: "#93c5fd", off: "#64748b" },
+  "Soft Mint": { on: "#83e3bd", off: "#60736d" },
+  Lavender: { on: "#c4b5fd", off: "#716c85" },
+  "Warm Gold": { on: "#fcd782", off: "#827568" },
+};
+export const defaultPreset = "Ice Blue";
+
+// Keep the previous manual palette intact while browsing presets.
+export function presetColors(row, mode) {
+  if (!Object.hasOwn(presets, row.preset)) return;
+  if (mode === "offline") return offlineColors;
+  return { ...presets[row.preset], onBg: "#10151c", offBg: "#10151c" };
+}
+export function customizePreset(row) {
+  const values = presetColors(row, "on");
+  if (!values) return;
+  Object.assign(row, values);
+  row.uploadColors = { on: values.on, onBg: values.onBg };
+  Object.assign(row.offline, offlineColors);
+  row.preset = "";
+}
 export function artwork(row, mode) {
   return mode === "offline" ? row.offline : mode === "off" ? row.disabled : row;
 }
@@ -121,14 +143,20 @@ export function toggleRow(saved) {
     slash: true,
     includeMic: true,
     ...toggleColors,
-    showStatus: true,
+    showStatus: false,
     ...row,
     paletteVersion: 3,
     uploadColors: upload,
-    disabled: { ...row.disabled },
+    preset:
+      !saved || !Object.keys(saved).length
+        ? defaultPreset
+        : Object.hasOwn(presets, row.preset)
+          ? row.preset
+          : "",
+    disabled: { showStatus: false, ...row.disabled },
     offline: {
       ...offlineColors,
-      showStatus: true,
+      showStatus: false,
       ...row.offline,
     },
   };
@@ -138,7 +166,9 @@ export function toggleRow(saved) {
 export function toggleLook(row, mode) {
   const override = artwork(row, mode);
   const art = override?.icon ? override : row;
-  const enabled = row.icon === "custom" ? row.uploadColors : row;
+  const preset = presetColors(row, mode);
+  const enabled = preset || (row.icon === "custom" ? row.uploadColors : row);
+  const inactive = preset || (mode === "offline" ? row.offline : row);
   return {
     icon: art.icon,
     custom: art.custom,
@@ -151,8 +181,8 @@ export function toggleLook(row, mode) {
       enabled.onBg === uploadColors.onBg,
     on: enabled.on,
     onBg: enabled.onBg,
-    off: mode === "offline" ? row.offline.off : row.off,
-    offBg: mode === "offline" ? row.offline.offBg : row.offBg,
+    off: inactive.off,
+    offBg: inactive.offBg,
     slash: mode === "off" && row.slash,
   };
 }

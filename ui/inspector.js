@@ -3,6 +3,9 @@ import {
   holdMs,
   toggleRow,
   toggleLook,
+  presets,
+  presetColors,
+  customizePreset,
   artwork,
   offlineColors,
   toggleTarget,
@@ -269,6 +272,7 @@ function appearance(article, deviceRow) {
   const selectedIcon = row.icon || deviceRow.icon;
   const looks = article.querySelector(".looks");
   const previews = new Map();
+  const presetSelect = document.createElement("select");
   const preserve = selectedIcon === "custom" && row.preserveColors === true;
   if (selectedIcon === "custom") {
     const label = document.createElement("label");
@@ -282,6 +286,18 @@ function appearance(article, deviceRow) {
     looks.before(label);
   }
   if (toggle) {
+    const picker = document.createElement("label");
+    picker.className = "caption";
+    picker.textContent = "Color preset";
+    presetSelect.add(new Option("Custom", ""));
+    for (const name of Object.keys(presets))
+      presetSelect.add(new Option(name, name));
+    presetSelect.value = deviceRow.preset;
+    presetSelect.onchange = () => {
+      deviceRow.preset = presetSelect.value;
+      change();
+    };
+    picker.append(presetSelect);
     const tabs = document.createElement("div");
     tabs.className = "states";
     const names = { on: "Enabled", off: "Disabled", offline: "Offline" };
@@ -304,7 +320,7 @@ function appearance(article, deviceRow) {
         button.append(caption);
       }
     }
-    article.querySelector(".tiles").before(tabs);
+    article.querySelector(".tiles").before(picker, tabs);
     const status = document.createElement("label");
     status.innerHTML =
       '<input type="checkbox">Show ' + names[editing] + " text";
@@ -377,11 +393,8 @@ function appearance(article, deviceRow) {
   };
   for (const mode of toggle ? [editing] : ["on", "off"]) {
     const photo = toggle && mode === "on" && selectedIcon === "custom";
-    const values = photo
-      ? deviceRow.uploadColors
-      : mode === "offline"
-        ? row
-        : deviceRow;
+    const values = () =>
+      photo ? deviceRow.uploadColors : mode === "offline" ? row : deviceRow;
     const defaults = photo
       ? uploadColors
       : mode === "offline"
@@ -400,8 +413,11 @@ function appearance(article, deviceRow) {
       preview(toggle ? toggleLook(deviceRow, mode) : row, mode === "on", img);
     const fields = [prefix, prefix + "Bg"];
     if (toggle) box.classList.add("compact");
-    box.querySelector("button").onclick = () => {
-      for (const field of fields) values[field] = defaults[field];
+    const reset = box.querySelector("button");
+    reset.disabled = !!(toggle && deviceRow.preset);
+    reset.onclick = () => {
+      if (toggle && deviceRow.preset) return;
+      for (const field of fields) values()[field] = defaults[field];
       change();
     };
     for (const field of fields) {
@@ -414,9 +430,16 @@ function appearance(article, deviceRow) {
       input.disabled = preserve && field === prefix;
       input.value = input.disabled
         ? "#ffffff"
-        : values[field] || defaults[field];
+        : (toggle && presetColors(deviceRow, mode)?.[field]) ||
+          values()[field] ||
+          defaults[field];
       input.oninput = () => {
-        values[field] = input.value;
+        if (toggle && deviceRow.preset) {
+          customizePreset(deviceRow);
+          presetSelect.value = "";
+          reset.disabled = false;
+        }
+        values()[field] = input.value;
         refresh();
       };
       input.onchange = save;

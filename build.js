@@ -9,7 +9,7 @@ import {
   cpSync,
   rmSync,
 } from "node:fs";
-import { glyph, svg, toggleColors } from "./ui/model.js";
+import { glyph, svg, toggleLook, toggleRow } from "./ui/model.js";
 import manifest from "./manifest.json" with { type: "json" };
 const dir = "dist/" + manifest.UUID + ".sdPlugin";
 rmSync(dir, { recursive: true, force: true });
@@ -35,6 +35,7 @@ for (const width of [256, 512])
       .render()
       .asPng(),
   );
+const toggleColors = toggleLook(toggleRow(), "on");
 const shortcuts = {
   toggle: [toggleColors.onBg, '<path d="M32 6V31M20 13A24 24 0 1 0 44 13"/>'],
   settings: [

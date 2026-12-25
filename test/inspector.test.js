@@ -260,22 +260,38 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   assert.equal(await page.locator(".pair").isVisible(), false);
   assert.equal(
     await page.locator('[title="on icon tint"]').inputValue(),
-    "#392a09",
+    "#93c5fd",
   );
   assert.equal(
     await page.locator('[title="on background"]').inputValue(),
-    "#ffe073",
+    "#10151c",
   );
   const enabledText = page.getByLabel("Show Enabled text");
-  assert.equal(await enabledText.isChecked(), true);
-  await enabledText.uncheck();
+  assert.equal(await enabledText.isChecked(), false);
+  const picker = page.getByLabel("Color preset");
+  assert.equal(await picker.inputValue(), "Ice Blue");
+  for (const [name, ink] of [
+    ["Soft Mint", "#83e3bd"],
+    ["Lavender", "#c4b5fd"],
+    ["Warm Gold", "#fcd782"],
+    ["Ice Blue", "#93c5fd"],
+  ]) {
+    await picker.selectOption(name);
+    assert.equal(
+      await page.locator('[title="on icon tint"]').inputValue(),
+      ink,
+    );
+    assert.equal((await saved()).rows[0].preset, name);
+  }
+  await enabledText.check();
   const include = page.getByLabel("Include associated microphone");
   assert.equal(await include.isChecked(), true);
   assert.equal(await page.getByText("Mic: Mic · Disabled").count(), 1);
   await include.uncheck();
   assert.equal((await saved()).rows[0].includeMic, false);
   await open(await saved(), "toggle");
-  assert.equal(await enabledText.isChecked(), false);
+  assert.equal(await enabledText.isChecked(), true);
+  assert.equal(await picker.inputValue(), "Ice Blue");
   assert.equal(await include.isChecked(), false);
   assert.match(await page.locator("#status").textContent(), /^Enabled/);
   await page.selectOption("[aria-label=Direction]", "input");
@@ -295,6 +311,7 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   await slash.uncheck();
   assert.notEqual(await preview.getAttribute("src"), before);
   await page.click('[aria-label="Disabled"]');
+  assert.equal(await page.getByLabel("Show Disabled text").isChecked(), false);
   await page.click('[title="headset"]');
   await page.click('[aria-label="Offline"]');
   assert.equal(
@@ -312,7 +329,8 @@ test("inspector registration, narrow layout, pairing, presets, upload, reset, or
   assert.notEqual(await offline.getAttribute("src"), original);
   await page.click('[title="Reset offline colors"]');
   assert.equal(await offline.getAttribute("src"), original);
-  await page.getByLabel("Show Offline text").uncheck();
+  assert.equal(await page.getByLabel("Show Offline text").isChecked(), false);
+  assert.equal(await picker.inputValue(), "");
   await choose(
     "data:image/png;base64," +
       readFileSync(dir + "/brand.png").toString("base64"),
